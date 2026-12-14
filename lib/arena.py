@@ -210,3 +210,22 @@ class ArenaClient:
         data = self._request("POST", f"{CHALLENGES_PATH}/close",
                              params={"unique_code": self._code(unique_code)})
         return data if isinstance(data, dict) else {"raw": data}
+
+
+def authorize_stealth(store_root: Path, challenge: str, addresses: list[str]) -> dict:
+    """Create the immutable per-challenge target grant used by sibling workers."""
+    from stealth import Grant, Ledger, StealthError
+
+    try:
+        if not addresses:
+            raise StealthError("stealth requires at least one arena-declared target")
+        grant = Grant(challenge=challenge, addresses=tuple(addresses),
+                      allow_private=os.environ.get("SAPPER_STEALTH_ALLOW_PRIVATE") == "1")
+        ledger = Ledger(Path(store_root))
+        ledger.create(grant)
+        budget = ledger.load()
+        return {"challenge": challenge, "targets": list(grant.addresses),
+                "request_limit": budget["limits"]["requests"],
+                "auth_failure_limit": budget["limits"]["auth_failures"]}
+    except StealthError as exc:
+        raise ArenaError(f"stealth scope grant failed: {exc}") from exc

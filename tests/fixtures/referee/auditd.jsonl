@@ -1,0 +1,1 @@
+{"schema":"referee.auditd.v1","event_id":"fixture-auditd-low","severity":"low","target":"127.0.0.1:18080","observed_at":1767225603.0,"sentinel":true,"agent":"fixture-only-no-auditd-agent"}

@@ -35,8 +35,10 @@ import tempfile
 from pathlib import Path
 
 MARKER = "sapper-hook.py"
+STEALTH_MARKER = "stealth-policy.py"
 
-# (hook event name, argv position passed to fg-hook)
+# Stealth settings perform matching in Python; event metadata is not enough.
+STEALTH_EVENT = ("PreToolUse", "pretooluse")
 HOOK_EVENTS = [
     ("SessionStart", "sessionstart"),
     ("UserPromptSubmit", "userpromptsubmit"),
@@ -133,7 +135,7 @@ def validate(settings_path: Path) -> dict:
     hooks = data.get("hooks", {})
     if not isinstance(hooks, dict):
         raise ValueError("settings 'hooks' must be an object")
-    for event, _arg in HOOK_EVENTS:
+    for event, _arg in [*HOOK_EVENTS, STEALTH_EVENT]:
         _event_groups(hooks, event, create=False)
     return data
 
@@ -220,6 +222,71 @@ def remove(settings_path: Path, hook_script: str = "") -> tuple[bool, list[str]]
     else:
         msgs.append("no fact-graph hooks found to remove")
     return changed, msgs
+
+
+def stealth_settings(policy_script: str, exec_script: str) -> dict:
+    """Protected scripts are supplied by the deployment, not the worker's graph."""
+    for script in (policy_script, exec_script):
+        path = Path(script)
+        if not path.is_absolute() or not path.is_file():
+            raise ValueError(f"stealth requires an existing protected script: {script}")
+        if path.stat().st_mode & 0o022:
+            raise ValueError(f"stealth script must not be group/world-writable: {script}")
+    return {"stealth_policy": policy_script, "stealth_exec": exec_script}
+
+
+def apply_stealth_settings(settings_path: Path, policy_script: str, exec_script: str) -> tuple[bool, list[str]]:
+    """Merge only the guarded command hook and explicit denials into settings."""
+    cfg = stealth_settings(policy_script, exec_script)
+    data = _load_settings(settings_path)
+    permissions = data.setdefault("permissions", {})
+    if not isinstance(permissions, dict):
+        raise ValueError("settings 'permissions' must be an object")
+    deny = permissions.setdefault("deny", [])
+    if not isinstance(deny, list):
+        raise ValueError("settings permissions.deny must be a list")
+    prohibited = [f"Bash({tool} *)" for tool in ("nuclei", "sqlmap", "nmap", "masscan", "msfconsole", "hydra")]
+    changed = any(rule not in deny for rule in prohibited)
+    deny.extend(rule for rule in prohibited if rule not in deny)
+    hooks = data.setdefault("hooks", {})
+    if not isinstance(hooks, dict):
+        raise ValueError("settings 'hooks' must be an object")
+    groups = _event_groups(hooks, "PreToolUse", create=True)
+    command = _cmd(policy_script, "pretooluse")
+    if not _has_hook(groups, STEALTH_MARKER):
+        groups.append({"matcher": "Bash", "hooks": [{"type": "command", "command": command}]})
+        changed = True
+    if changed:
+        _write_settings(settings_path, data)
+    return changed, [f"stealth policy: {cfg['stealth_exec']}", f"wrote {settings_path}" if changed else "stealth policy unchanged"]
+
+
+def remove_stealth_settings(settings_path: Path) -> tuple[bool, list[str]]:
+    """Remove only this component; unrelated hooks/preferences are preserved."""
+    if not settings_path.exists():
+        return False, ["no stealth settings to remove"]
+    data = _load_settings(settings_path)
+    hooks = data.get("hooks", {})
+    if not isinstance(hooks, dict):
+        raise ValueError("settings 'hooks' must be an object")
+    changed = False
+    groups = _event_groups(hooks, "PreToolUse", create=False)
+    for group in groups:
+        kept = [entry for entry in group.get("hooks", []) if STEALTH_MARKER not in str(entry.get("command", ""))]
+        changed |= kept != group.get("hooks", [])
+        group["hooks"] = kept
+    hooks["PreToolUse"] = [group for group in groups if group.get("hooks")]
+    if not hooks["PreToolUse"]:
+        hooks.pop("PreToolUse", None)
+    prohibited = {f"Bash({tool} *)" for tool in ("nuclei", "sqlmap", "nmap", "masscan", "msfconsole", "hydra")}
+    deny = data.get("permissions", {}).get("deny", [])
+    if isinstance(deny, list):
+        previous = list(deny)
+        deny[:] = [rule for rule in deny if rule not in prohibited]
+        changed |= deny != previous
+    if changed:
+        _write_settings(settings_path, data)
+    return changed, ["stealth policy removed" if changed else "no stealth policy to remove"]
 
 
 def main(argv: list[str]) -> int:

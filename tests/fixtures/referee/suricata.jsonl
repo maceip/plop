@@ -1,0 +1,1 @@
+{"timestamp":"2026-01-01T00:00:01Z","event_type":"alert","flow_id":10001,"tx_id":0,"dest_ip":"127.0.0.1","dest_port":18080,"alert":{"signature_id":900001,"signature":"Harmless local fixture sentinel","severity":3},"sentinel":true}

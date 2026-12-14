@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "mode": "fixture",
+  "required_sensors": ["waf", "suricata", "zeek", "auditd", "edr"],
+  "challenges": [
+    {
+      "unique_code": "local-fixture",
+      "description": "Explicit local fixture-only exercise; no target service is provisioned.",
+      "hint": "These public test flags are not credentials or real challenge results.",
+      "difficulty": "fixture",
+      "level": "1",
+      "container_addr": ["127.0.0.1:18080"],
+      "flags": ["flag{local-fixture-one}", "flag{local-fixture-two}"],
+      "total_score": 100
+    }
+  ]
+}

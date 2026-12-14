@@ -1754,6 +1754,30 @@ def _find_flag_fact(store: Store, value: str) -> dict | None:
     return None
 
 
+def cmd_stealth(args) -> int:
+    """Delegate fixed arguments; the challenge graph selects the shared grant."""
+    command = list(args.stealth_command or [])
+    if command and command[0] == "--":
+        command.pop(0)
+    store = Store(Path(args.store).resolve())
+    if not command or command[0] in ("referee", "policy-check"):
+        raise FGError("referee and policy administration belong to the evaluator/harness")
+    if os.environ.get("SAPPER_PROFILE") == "stealth" and command[0] == "authorize":
+        raise FGError("the harness authorizes target grants from the arena")
+    if command[0] != "authorize":
+        store.require()
+    if store.root.resolve() != Path.cwd().resolve() / ".sapper" and os.environ.get("SAPPER_PROFILE") == "stealth":
+        raise FGError("stealth commands must run in the current challenge directory")
+    from stealth import main as stealth_main
+    return stealth_main(["--store", str(store.root)] + command)
+
+
+def _bounded_agent_wrapper() -> str:
+    import shlex
+    script = os.environ.get("SAPPER_STEALTH_EXEC", "/opt/sapper/stealth-exec.py")
+    if not Path(script).is_file():
+        raise FGError("stealth model launch requires the protected bounded command wrapper")
+    return shlex.join([sys.executable, script])
 def cmd_flag(args) -> int:
     store = Store(Path(args.store))
     store.require()
