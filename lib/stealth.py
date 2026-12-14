@@ -146,7 +146,7 @@ class Ledger:
         self.root = root
         self.state_path = root / "stealth-state.json"
         self.events_path = root / "stealth-operations.jsonl"
-        self.secrets_dir = root / "stealth-secrets"
+        self.cookie_path = root / "stealth-session-cookie"
         self.lock_path = root / "stealth.lock"
 
     def create(self, grant: Grant) -> None:
@@ -229,7 +229,7 @@ class Ledger:
             limits = Limits(**d["limits"])
             if d["requests"] + count > limits.requests:
                 raise StealthError("request budget exhausted; review evidence before further probes")
-            if error and d["errors"] >= limits.errors:
+            if d["errors"] >= limits.errors:
                 raise StealthError("error budget exhausted; stop rather than retrying")
             delay = max(0, d["next_at"] - time.monotonic())
             d["requests"] += count
@@ -271,7 +271,7 @@ class Ledger:
             key = f"{service}|{account}"
             if d["auth_accounts"].get(key) != "attempted":
                 raise StealthError("unregistered authentication attempt")
-            d["auth_accounts"][key] = "succeeded" if not success else "locked"
+            d["auth_accounts"][key] = "locked" if lockout else ("succeeded" if success else "failed")
             if not success:
                 d["auth_failures"] += 1
             if lockout:
@@ -298,9 +298,10 @@ class Ledger:
         failures = []
         with self.locked():
             d = self.load()
-            if self.secrets_dir.is_dir():
-                import shutil
-                shutil.rmtree(self.secrets_dir)
+            try:
+                self.cookie_path.unlink()
+            except FileNotFoundError:
+                pass
             for raw, entry in d["artifacts"].items():
                 path = Path(raw)
                 try:
@@ -388,6 +389,7 @@ def request(grant: Grant, url: str, *, method: str = "GET", headers: dict | None
     if schemes != ("safe",):
         context.set_ciphers("ECDHE+AESGCM:ECDHE+CHACHA20:!aNULL:!MD5")
     delay, _ = ledger.request()
+    ledger.connection()
     time.sleep(delay)
     conn = ConnectHTTP(split.hostname, port, str(address), grant.limits.timeout,
                        context if split.scheme == "https" else None)
@@ -654,9 +656,6 @@ def main(argv: list[str] | None = None) -> int:
             output = budget_summary(ledger.load(), g.limits)
         else:
             g = ledger.grant()
-            if args.action in ("probe", "auth", "web-check"):
-                g = Grant(challenge=g.challenge, addresses=g.addresses, allow_private=g.allow_private,
-                          profile=getattr(args, "profile", g.profile), limits=g.limits)
             if args.action == "probe":
                 data = Path(args.data_file).read_bytes() if args.data_file else None
                 output = request(g, args.url, method=args.method, headers=args.headers,

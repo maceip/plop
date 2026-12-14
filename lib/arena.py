@@ -212,6 +212,32 @@ class ArenaClient:
         return data if isinstance(data, dict) else {"raw": data}
 
 
+def require_stealth(store_root: Path, challenge: str, addresses: list[str]) -> dict:
+    """Bind a start result once; a restart must reuse exactly the same scope."""
+    from stealth import Ledger, StealthError, parse_authority
+
+    try:
+        if (not isinstance(challenge, str) or not _CODE_RE.fullmatch(challenge)
+                or challenge in (".", "..")):
+            raise StealthError("stealth requires a valid challenge code")
+        if not isinstance(addresses, list) or not addresses:
+            raise StealthError("stealth requires arena container_addr as a non-empty list")
+        for address in addresses:
+            parse_authority(address)
+        root = Path(store_root).resolve()
+        ledger = Ledger(root)
+        if not ledger.state_path.exists():
+            return authorize_stealth(root, challenge, addresses)
+        grant = ledger.grant()
+        if grant.challenge != challenge or set(grant.addresses) != set(addresses):
+            raise StealthError("existing stealth grant must match the exact challenge and target set")
+        return {"challenge": grant.challenge, "targets": list(grant.addresses),
+                "request_limit": grant.limits.requests,
+                "auth_failure_limit": grant.limits.auth_failures}
+    except (StealthError, OSError, ValueError, KeyError, TypeError) as exc:
+        raise ArenaError(f"stealth scope grant failed: {exc}") from exc
+
+
 def authorize_stealth(store_root: Path, challenge: str, addresses: list[str]) -> dict:
     """Create the immutable per-challenge target grant used by sibling workers."""
     from stealth import Grant, Ledger, StealthError

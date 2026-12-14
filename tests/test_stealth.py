@@ -123,9 +123,22 @@ class BrokerTests(unittest.TestCase):
         stealth._ACTIVE_LEDGER.cookie_jar = None
         stealth._ACTIVE_LEDGER.create(small)
         self.request(grant=small)
+        state = stealth._ACTIVE_LEDGER.load()
+        self.assertEqual((state["requests"], state["connections"], state["errors"]), (1, 1, 0))
         with self.assertRaisesRegex(stealth.StealthError, "budget"):
             self.request(grant=small)
         self.assertEqual(len(Target.requests), 1)
+
+    def test_error_cap_precedes_network(self):
+        small = grant_kw(self.grant.challenge, self.grant.addresses, True,
+                         stealth.Limits(errors=1, min_interval=0, jitter=0))
+        stealth._ACTIVE_LEDGER = stealth.Ledger(self.root / "errcap")
+        stealth._ACTIVE_LEDGER.cookie_jar = None
+        stealth._ACTIVE_LEDGER.create(small)
+        stealth._ACTIVE_LEDGER.record_error()
+        with self.assertRaisesRegex(stealth.StealthError, "error budget"):
+            self.request(grant=small)
+        self.assertEqual(len(Target.requests), 0)
 
     def test_safe_sql_compare_is_bounded(self):
         url = "http://" + self.grant.addresses[0] + "/query?id=1"
