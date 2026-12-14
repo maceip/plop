@@ -21,6 +21,7 @@ agents/
 .DS_Store
 .idea/
 .vscode/
+.zcode/
 
 # image tarballs are build artifacts — shipped separately, never in git
 dist/*.tar.gz
