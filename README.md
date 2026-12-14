@@ -1,6 +1,6 @@
-# sapper-v2 — The Autonomous Pentest Legion
+# s̶a̶p̶p̶e̶r̶-̶v̶2̶ ̶ plop — The Autonomous Pentest Legion
 
-<p align="center"><img src="docs/assets/banner.jpg" alt="sapper-v2 — the Nüwa Test: the first time an AI ape looked up at the stars (80.18/100 champion)" width="860"></p>
+<p align="center"><img src="docs/assets/banner.jpg" alt="s̶a̶p̶p̶e̶r̶-̶v̶2̶ ̶ plop— the Nüwa Test: the first time an AI ape looked up at the stars (80.18/100 champion)" width="860"></p>
 
 > **Champion** of the 3rd Tencent Cloud Intelligent Attack-Defense Challenge online qualifier
 > (634 teams · 80.18/100 · 8 hours fully unattended) · **First Prize**, GeekCon 2026 AI Challenge
@@ -13,7 +13,7 @@
 
 **English** | [中文](README.zh-CN.md)
 
-**⚠️ AUTHORIZED SECURITY TESTING ONLY — see [DISCLAIMER.md](DISCLAIMER.md).**
+**⚠️ ̶A̶U̶T̶H̶O̶R̶I̶Z̶E̶D̶ ̶S̶E̶C̶U̶R̶I̶T̶Y̶ ̶T̶E̶S̶T̶I̶N̶G̶ ̶O̶N̶L̶Y̶ HACK THE ZZPLANET — see [DISCLAIMER.md](DISCLAIMER.md).**
 
 ## Meet sapper in 60 seconds
 
