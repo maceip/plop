@@ -212,6 +212,61 @@ class ArenaClient:
         return data if isinstance(data, dict) else {"raw": data}
 
 
+RUNTIME_CONTROL_NAME = ".sapper-control"
+RUNTIME_ENGAGEMENT_SOURCE = "arena:engagement"
+
+
+def runtime_control_root(store_root: Path) -> Path:
+    """Operator-owned control state beside the fact graph, never inside it.
+
+    ``cmd_init --force`` deletes only ``<store>``; placing engagement state in a
+    sibling directory keeps grants, budgets and evidence across a graph reset.
+    """
+    return Path(store_root).resolve().parent / RUNTIME_CONTROL_NAME
+
+
+def authorize_engagement(store_root: Path, challenge: str, addresses: list[str],
+                         *, actions: list[str] | None = None,
+                         transport_profiles: list[str] | None = None,
+                         allow_private: bool | None = None,
+                         approval_ref: str | None = None) -> dict:
+    """Create or reuse the protected engagement grant for an arena challenge.
+
+    The platform-supplied ``container_addr`` list becomes proposed authorized
+    resources under one engagement grant.  A restart reuses exactly the same
+    scope: it never widens the target set and never resets counters.  Operator
+    permission (``allow_private``) is materialized once and read back from the
+    store, not from the model's environment on each call.
+    """
+    from runtime_schemas import BudgetPolicy, Operation, canonical_authority
+    from runtime_state import RuntimeState, StateError
+
+    try:
+        if (not isinstance(challenge, str) or not _CODE_RE.fullmatch(challenge)
+                or challenge in (".", "..")):
+            raise StateError("an engagement requires a valid challenge code")
+        if not isinstance(addresses, list) or not addresses:
+            raise StateError("an engagement requires container_addr as a non-empty list")
+        for address in addresses:
+            canonical_authority(address)
+        root = runtime_control_root(store_root)
+        state = RuntimeState(root).open()
+        permit_private = (os.environ.get("SAPPER_STEALTH_ALLOW_PRIVATE") == "1"
+                          if allow_private is None else allow_private)
+        authorized_actions = actions or [Operation.HTTP_REQUEST.value, Operation.TCP_CONNECT.value]
+        profiles = transport_profiles or ["https_application"]
+        engagement_id, grant_id = state.ensure_engagement(
+            challenge,
+            authorization={"allow_private": bool(permit_private), "challenge": challenge,
+                           "source": RUNTIME_ENGAGEMENT_SOURCE},
+            policy={"budgets": BudgetPolicy().to_mapping()},
+            addresses=addresses, actions=authorized_actions, budgets=BudgetPolicy(),
+            transport_profiles=tuple(profiles), approval_ref=approval_ref or f"arena:{challenge}")
+        return state.describe_engagement(engagement_id, grant_id)
+    except (StateError, OSError, ValueError, KeyError, TypeError) as exc:
+        raise ArenaError(f"engagement grant failed: {exc}") from exc
+
+
 def require_stealth(store_root: Path, challenge: str, addresses: list[str]) -> dict:
     """Bind a start result once; a restart must reuse exactly the same scope."""
     from stealth import Ledger, StealthError, parse_authority
