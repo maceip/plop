@@ -18,7 +18,8 @@ ENV DEBIAN_FRONTEND=noninteractive \
     SAPPER_MINUTES_PER_CHALLENGE=9 \
     SAPPER_MAX_STEPS=10 \
     SAPPER_RETRY_MODEL=3 \
-    SAPPER_ROOT=/work/runs
+    SAPPER_ROOT=/work/runs \
+    PYTHONDONTWRITEBYTECODE=1
 
 # --- offensive tooling (kali repo, curated to stay < 3GB) -------------------
 # Pin a reliable mirror: the default http.kali.org redirect can land on
@@ -90,11 +91,19 @@ COPY README.md LICENSE SKILL.md /opt/sapper/
 # --- non-root agent user ----------------------------------------------------
 # Claude Code refuses --dangerously-skip-permissions as root; run unprivileged
 # with a writable HOME for the model CLI's state.
+#
+# /opt/sapper stays ROOT-owned and non-writable by the model worker: the
+# runtime modules, policy and templates are an enforcement boundary, and a
+# hook or runtime a worker can rewrite is not one. Only /work and the model's
+# HOME are worker-writable; per-engagement control state is created under
+# /work/runs as a 0700 ``.sapper-control/`` directory.
 RUN useradd -m -s /bin/bash agent \
     && mkdir -p /home/agent/.local/bin /work/runs \
     && ln -sf /opt/sapper/lib/sapper.py /home/agent/.local/bin/sapper \
     && chmod +x /opt/sapper/lib/sapper.py \
-    && chown -R agent:agent /work /opt/sapper /home/agent
+    && chown -R agent:agent /work /home/agent \
+    && chown -R root:root /opt/sapper \
+    && chmod -R go-w /opt/sapper
 
 COPY docker/entrypoint.sh /usr/local/bin/sapper-entrypoint
 RUN chmod +x /usr/local/bin/sapper-entrypoint

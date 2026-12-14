@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased — unified core runtime (work orders A–C)
+
+Implements the first three work orders of `CORE_C2_INTEGRATION_PLAN.md` as
+normal core semantics, not an optional stealth profile. No remote C2, transport
+carrier or installation is included yet (those are work orders H–J).
+
+- `lib/runtime_schemas.py`: versioned, side-effect-free operation contract with
+  exact per-method argument schemas, strict JSON parsing, canonical authorities,
+  class-specific budget policy, and explicit state-transition tables.
+- `lib/runtime_state.py`: one SQLite transactional store for engagements,
+  grants, credentials, operations, attempts, channels, streams, routes,
+  artifacts, installations, observations, leases and class-specific budget
+  usage. Caller-scoped idempotency, fencing, `uncertain` recovery (no side-effect
+  replay), integrity checks, and idempotent legacy `stealth-state.json` import
+  that preserves historical counters.
+- `lib/runtime_policy.py`: authorization before any socket — exact grant scope,
+  redirect re-checks, address-class and transport-profile checks, explicit
+  discovery/forwarding/persistence permissions. `allow_private` is read from the
+  stored engagement, never a model-selected request field.
+- `lib/runtime_exposure.py`: cumulative class-specific exposure budgets and
+  bounded, capped retry windows with no universal request counter.
+- `lib/runtime_journal.py`: append-only, redacted, size-bounded audit journal.
+- `lib/runtime_executor.py`: shell-free bounded executor with `O_NOFOLLOW`
+  readers, sanitized environment, output bounds, process-group termination and
+  explicit cancellation.
+- `lib/arena.py` + `lib/sapper.py`: `container_addr` now creates or reuses one
+  protected engagement grant under a sibling `.sapper-control/` directory, so
+  `init --force` cannot erase authorization, budgets or evidence.
+- Docker: `/opt/sapper` is root-owned and non-writable by the model worker.
+
+Stealth/detection resistance and remote persistence are **not** claimed by this
+change; real sensors and remote installation remain work orders I/J/O.
+
 ## 1.0.0 "sapper" — 2026-10-15
 
 Sapper is the offensive fork of claude-fact-graph (fgc), specialized for

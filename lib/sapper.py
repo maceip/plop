@@ -2066,6 +2066,20 @@ def cmd_kb(args) -> int:
 # bench — TSecBench full-loop driver: list -> start -> solve -> submit -> close
 # This is what the hosted-mode container entrypoint runs.
 # --------------------------------------------------------------------------- #
+def _bench_prepare_engagement(store: Store, code: str, addresses: list[str]) -> dict:
+    """Create the protected engagement grant backing this challenge's scope.
+
+    The grant lives in a sibling ``.sapper-control/`` directory so a later
+    ``sapper init --force`` (which deletes only the fact graph) cannot erase
+    authorization, budgets or evidence.  ``container_addr`` becomes the sole
+    authorized target set; a restart must reuse exactly that set.
+    """
+    try:
+        return _load_arena_module().authorize_engagement(store.root, code, addresses)
+    except Exception as exc:
+        raise FGError(f"engagement authorization failed: {exc}") from exc
+
+
 def _bench_store(root: Path, code: str) -> Store:
     if code in (".", "..") or not re.fullmatch(r"[A-Za-z0-9_.:-]+", code):
         raise FGError(f"invalid arena challenge code {code!r}")
@@ -2217,6 +2231,7 @@ def cmd_bench(args) -> int:
                     print(f"\n[bench] {code} started -> {addrs or '(no addr)'}")
                     if stealth:
                         _load_arena_module().require_stealth(store.root, code, addrs)
+                        _bench_prepare_engagement(store, code, addrs)
                     _bench_prepare_graph(store, ch, started, addrs, **({"stealth": True} if stealth else {}))
                 except Exception as exc:  # graph problems must not kill the run
                     print(f"[bench] {code}: graph prep failed ({exc}); skipping this round")
@@ -2334,6 +2349,7 @@ def _bench_parallel(args, client, root, cli, engine_args, todo, deadline, *, chi
                         print(f"[bench] {code} started -> {addrs or '(no addr)'} (workers: {len(running) + 1}/{limit})")
                         if stealth:
                             _load_arena_module().require_stealth(store.root, code, addrs)
+                            _bench_prepare_engagement(store, code, addrs)
                         _bench_prepare_graph(store, ch, started, addrs, **({"stealth": True} if stealth else {}))
                     except Exception as exc:
                         print(f"[bench] {code}: graph prep failed ({exc}); skipping")
