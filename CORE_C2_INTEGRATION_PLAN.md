@@ -25,6 +25,19 @@ The resulting system has:
 9. Independent detection and persistence evaluation using real sensors, fault injection, and independent red-team review. Synthetic fixtures alone cannot declare stealth or durability.
 10. Explicit operator permissions for access methods, forwarding, installation, reboot survival, network discovery, and retained access. These are authority choices, not stealth/C2 mode switches.
 
+### PDF-derived operational requirement
+
+The Mirai scan study and the IoT botnet IDS review are requirement inputs, not
+background reading or a benchmark. They change the target from a set of working
+transport mechanisms into a continuing authorized operational cycle: bounded
+discovery, explicitly authorized expansion, separately identified and durable
+outposts, maintained sibling/relay relationships, transport-independent work and
+results, and behavioral exposure measurement. A transport switch is not traffic
+mimicry; a relay is not autonomous expansion; a quiet interval is not evidence of
+evasion. See `docs/outpost-reference-comparison.md` for the full comparison,
+current gaps, and verification watermark. Adaptive evasion, autonomous expansion,
+and production-sensor evidence remain open gaps.
+
 ### Honest capability boundaries
 
 - **No channel is undetectable simply because it uses TLS.** TLS hides message contents from passive observers; it does not hide endpoints, connection duration, volume, timing, certificates, process execution, filesystem changes, service configuration, or anomalous protocol behavior.

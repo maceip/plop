@@ -15,8 +15,17 @@ ROOT=/work/runs (SAPPER_ROOT)
   <code>/               — challenge home; .sapper/ fact graph lives here
   <code>-w2/            — second agent on same challenge: .sapper -> ../<code>/.sapper SYMLINK
   commander-state.md    — commander's self-maintained campaign state (handover doc)
-  drive.log             — watchdog log
+  drive.log             — watchdog/broker log
+  .sapper-control/      — protected runtime state (SAPPER_RUNTIME_STATE override)
+    runtime-state.sqlite3 — installations, policies, durable requests/results,
+                            transport retry accounting
+    credentials/        — per-installation transport material (owner-only)
+    broker.sock         — local operator control socket
 ```
+
+The broker is control-plane infrastructure, not a model pane. entrypoint starts it
+before the commander loop and watchdog ensures it stays available. Worker panes and
+the operator CLI use the same runtime state; there is no parallel outpost store.
 
 ## Environment
 
@@ -36,6 +45,40 @@ Same env vars as tmux version: `BENCHMARK_BASE_URL/TOKEN`, `ANTHROPIC_BASE_URL/A
   SAPPER_MODEL per pool entry; pane relaunches after rotation use the rotated model if
   the original tier is no longer served (pragmatic: keep pane's tier unless provider
   changed base_url family — simplest: relaunch uses rotated.env SAPPER_MODEL).
+
+### Durable outpost runtime
+
+The commander image carries one transport-independent runtime for authorized
+persistent outposts. Linux SSH/systemd is the executable reference platform;
+Windows remains unverified. The only supported carriers are `native_ssh`,
+`https_application`, and `mutual_tls_direct`. Outposts initiate outbound contact,
+persist accepted work, and refill terminal results after reconnect/carrier change.
+They do not poll while dormant and do not blindly replay non-idempotent work after
+uncertain dispatch.
+
+- `SAPPER_RUNTIME_PYTHON` (default `python3`) — interpreter for runtime/broker.
+- `SAPPER_RUNTIME_LIB` (default `/opt/sapper/lib`) — root-owned runtime modules.
+- `SAPPER_RUNTIME_CLI` (default `$SAPPER_RUNTIME_LIB/runtime_cli.py`) — operator CLI.
+- `SAPPER_RUNTIME_STATE` (default `$SAPPER_ROOT/.sapper-control`) — protected state.
+- `SAPPER_RUNTIME_BROKER` (default `$SAPPER_RUNTIME_LIB/runtime_broker.py`) — broker.
+
+`worker.sh outpost <op>` delegates to `runtime_cli.py outpost <op>` with the same
+state root. It is a thin control wrapper, not a separate execution path. `worker.sh
+board [--json]` reads runtime status and exposes installation ID, target, generation,
+desired/observed service state, active carrier, last authenticated contact, and job
+counts. Credentials, private keys, and command output are deliberately excluded.
+
+Outpost contact is bounded: operator-forced, result refill, recovery, scheduled wake,
+or explicit retry policy. There is no idle beacon loop. Transport switching retains
+installation identity, generation, operation IDs, request digests, and budgets.
+
+The PDFs are requirement inputs, not background reading or a benchmark. The
+written target is a continuing authorized operational cycle: bounded discovery,
+explicitly authorized expansion, durable outpost/relay maintenance, and
+behavioral exposure measured against packet/flow/protocol features. The
+commander's `outpost` command and board are interfaces to that cycle, not proof
+that it is complete. The durable reference comparison and verification watermark
+are in `docs/outpost-reference-comparison.md`.
 
 Platform constraint: **max 3 concurrently active challenge instances** (HTTP 409 "max active"
 otherwise). Multiple agent panes on the SAME challenge share ONE instance.

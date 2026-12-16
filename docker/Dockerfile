@@ -86,7 +86,13 @@ RUN pip3 install --no-cache-dir --break-system-packages gmpy2 z3-solver \
 COPY lib/        /opt/sapper/lib/
 COPY templates/  /opt/sapper/templates/
 COPY kb/         /opt/sapper/kb/
-COPY README.md LICENSE SKILL.md /opt/sapper/
+COPY README.md LICENSE SKILL.md requirements-runtime.lock /opt/sapper/
+
+# Runtime carrier dependency: maintained Paramiko, with its transitive
+# dependencies pinned in the lockfile.  Installed before the image drops to
+# the unprivileged agent user; the runtime modules remain root-owned.
+RUN pip3 install --no-cache-dir --break-system-packages \
+        -r /opt/sapper/requirements-runtime.lock
 
 # --- non-root agent user ----------------------------------------------------
 # Claude Code refuses --dangerously-skip-permissions as root; run unprivileged
