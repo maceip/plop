@@ -293,6 +293,13 @@ The runtime is operated by the core broker independently of model panes, with
 protected state under `.sapper-control/`. Commander integration details live in
 [docker/commander/SPEC.md](docker/commander/SPEC.md).
 
+For the reference-point comparison and the written requirements derived from the
+Mirai scan study and the IoT botnet IDS review, see
+[docs/outpost-reference-comparison.md](docs/outpost-reference-comparison.md).
+It records the continuing operational cycle the outposts are meant to support,
+the current gaps, and the verification watermark. It is not a benchmark or a
+claim of superiority over the named reference systems.
+
 Single-graph operation, the fact-intent CLI, and multi-challenge sweeps:
 see [SKILL.md](SKILL.md).
 

@@ -72,6 +72,14 @@ Outpost contact is bounded: operator-forced, result refill, recovery, scheduled 
 or explicit retry policy. There is no idle beacon loop. Transport switching retains
 installation identity, generation, operation IDs, request digests, and budgets.
 
+The PDFs are requirement inputs, not background reading or a benchmark. The
+written target is a continuing authorized operational cycle: bounded discovery,
+explicitly authorized expansion, durable outpost/relay maintenance, and
+behavioral exposure measured against packet/flow/protocol features. The
+commander's `outpost` command and board are interfaces to that cycle, not proof
+that it is complete. The durable reference comparison and verification watermark
+are in `docs/outpost-reference-comparison.md`.
+
 Platform constraint: **max 3 concurrently active challenge instances** (HTTP 409 "max active"
 otherwise). Multiple agent panes on the SAME challenge share ONE instance.
 
