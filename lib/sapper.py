@@ -1467,10 +1467,7 @@ def run_claude(
     last_error: FGError | None = None
     for attempt in range(1, attempts + 1):
         try:
-            launch = {"env": {**os.environ.copy(), **options["environment"]}} if options else {}
-            return _run_engine_once(
-                argv, prompt, timeout, cwd, engine, **launch,
-            )
+            return _run_engine_once(argv, prompt, timeout, cwd, engine)
         except FGError as exc:
             last_error = exc
             if "CLI not found" in str(exc):

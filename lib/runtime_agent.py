@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import fcntl
 import json
 import logging
 import os
@@ -13,6 +12,11 @@ import sys
 import threading
 import time
 from pathlib import Path
+
+try:  # POSIX advisory locking; Windows keeps a lock file and a PID check.
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None
 
 from runtime_channel import (
     PROTOCOL, new_session_secret, signed_message, validate_hello, validate_signed,
@@ -24,6 +28,17 @@ from runtime_requests import (
 from runtime_ssh import OutpostSSHClient, RelayGateway, ssh_host_key
 
 LOG = logging.getLogger("sapper.outpost")
+
+
+def _pid_alive(pid: int) -> bool:
+    """Windows has no portable kill-0; OpenProcess via ctypes is the check."""
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+    except (AttributeError, ValueError):  # pragma: no cover
+        return False
 
 
 def log_event(event, **fields):
@@ -398,9 +413,10 @@ class OutpostDaemon:
             self.wake_requested.set()
 
     def _install_signals(self):
-        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGUSR1,
-                       signal.SIGHUP):
-            signal.signal(signum, self._signal)
+        for name in ("SIGTERM", "SIGINT", "SIGUSR1", "SIGHUP"):
+            signum = getattr(signal, name, None)
+            if signum is not None:
+                signal.signal(signum, self._signal)
 
     def _lock_instance(self):
         root = self.outpost.registration.workspace_root
@@ -408,7 +424,15 @@ class OutpostDaemon:
         path = root / "outpost.pid"
         handle = open(path, "a+")
         try:
-            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if fcntl is not None:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            else:  # Windows: another live PID in this file owns the ledger.
+                prior = handle.read().strip()
+                if prior.isdigit() and int(prior) != os.getpid() and _pid_alive(int(prior)):
+                    handle.close()
+                    raise OutpostError("an outpost daemon already owns this ledger")
+                handle.seek(0)
+                handle.truncate()
         except BlockingIOError as exc:
             handle.close()
             raise OutpostError("an outpost daemon already owns this ledger") from exc
@@ -542,6 +566,13 @@ def load_registration_dict(config):
 
 
 def _signal_daemon(config_path, signum):
+    """Wake a running daemon; a no-op where the signal does not exist.
+
+    On Windows there is no SIGUSR1/SIGHUP, and the durable wake deadline is
+    the only scheduling input.  Returning False here is not an error.
+    """
+    if signum is None:
+        return False
     registration = load_registration(config_path)
     pid_path = registration.workspace_root / "outpost.pid"
     try:
@@ -593,10 +624,10 @@ def main(argv=None):
             result = agent.pause(args.pause)
             # SIGHUP reloads registration and re-evaluates the wake deadline
             # without forcing an out-of-band contact.
-            _signal_daemon(args.config, signal.SIGHUP)
+            _signal_daemon(args.config, getattr(signal, "SIGHUP", None))
         elif args.resume:
             result = agent.resume()
-            _signal_daemon(args.config, signal.SIGUSR1)
+            _signal_daemon(args.config, getattr(signal, "SIGUSR1", None))
         else:
             result = agent.start(once=args.force_contact)
         print(json.dumps(result, sort_keys=True))

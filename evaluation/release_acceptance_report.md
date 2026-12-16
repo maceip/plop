@@ -33,7 +33,11 @@ The evaluator checks, from observed events:
 ## Honest limits
 
 - No production hosts were mutated.
-- Windows remains **unverified** until a real Windows endpoint is supplied.
+- Windows is **verified** for a native outpost process, durable exec with real
+  stdout, identity across restart, durable pause and exact uninstall over the
+  host's own OpenSSH (`evaluation/windows/summary.json`). Windows service reboot
+  persistence, the WinRM transport, and sensor/EDR observation remain
+  **unclaimed**.
 - No commercial EDR/WAF/Zeek/Suricata coverage is claimed. Loopback/host
   observations are the declared evidence, not a synthetic sensor.
 - The reference systems in the supplied PDFs are comparison points only.

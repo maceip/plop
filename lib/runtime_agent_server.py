@@ -17,6 +17,27 @@ class RemoteExecutorError(RuntimeError):
     pass
 
 
+POSIX_ENV = {"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "TZ": "UTC"}
+
+
+def _child_env() -> dict:
+    """The sanitized environment, adapted to the host it runs on.
+
+    POSIX keeps the fixed PATH/HOME contract.  Windows name resolution and
+    executables need SystemRoot and a real PATH, so those are passed through
+    and nothing else.
+    """
+    if os.name == "posix":
+        return dict(POSIX_ENV)
+    env = {"TZ": "UTC"}
+    for name in ("SystemRoot", "SystemDrive", "COMSPEC", "PATHEXT", "PATH",
+                 "TEMP", "TMP", "USERPROFILE", "LOCALAPPDATA"):
+        value = os.environ.get(name)
+        if value:
+            env[name] = value
+    return env
+
+
 class RemoteExecutor:
     """Run one explicit argv with bounded time, environment, and output."""
 
@@ -25,11 +46,17 @@ class RemoteExecutor:
         if process.poll() is not None:
             return
         try:
-            os.killpg(process.pid, signal.SIGTERM)
+            if os.name == "posix":
+                os.killpg(process.pid, signal.SIGTERM)
+            else:  # Windows: no process groups in the POSIX sense.
+                process.terminate()
             process.wait(timeout=2)
         except subprocess.TimeoutExpired:
             try:
-                os.killpg(process.pid, signal.SIGKILL)
+                if os.name == "posix":
+                    os.killpg(process.pid, signal.SIGKILL)
+                else:
+                    process.kill()
             except OSError:
                 pass
         except OSError:
@@ -64,11 +91,11 @@ class RemoteExecutor:
             raise RemoteExecutorError("input exceeds bound")
 
         child = subprocess.Popen(
-            argv, cwd=cwd,
-            env={"PATH": "/usr/bin:/bin", "HOME": "/nonexistent", "TZ": "UTC"},
+            argv, cwd=cwd, env=_child_env(),
             stdin=subprocess.PIPE if input_data else subprocess.DEVNULL,
             stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            start_new_session=True,
+            start_new_session=(os.name == "posix"),
+            bufsize=0,
         )
         if process_sink:
             process_sink(child)
@@ -96,6 +123,32 @@ class RemoteExecutor:
                     timed_out = True
                     cls.terminate(child)
                     break
+                if os.name != "posix":
+                    # select() cannot wait on Windows pipes, so drain whatever
+                    # is available without blocking and yield briefly.
+                    for fd in list(streams):
+                        _, buffer, limit = streams[fd]
+                        try:
+                            block = os.read(fd, 8192)
+                        except BlockingIOError:
+                            continue
+                        except OSError:
+                            del streams[fd]
+                            continue
+                        if not block:
+                            del streams[fd]
+                            continue
+                        buffer.extend(block)
+                        if len(buffer) > limit:
+                            del buffer[limit:]
+                            truncated = True
+                            cls.terminate(child)
+                    if time.monotonic() - started > timeout:
+                        timed_out = True
+                        cls.terminate(child)
+                    elif streams:
+                        time.sleep(0.02)
+                    continue
                 readable, _, _ = select.select(list(streams), [], [], .05)
                 for fd in readable:
                     _, buffer, limit = streams[fd]

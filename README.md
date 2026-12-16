@@ -401,10 +401,21 @@ Evidence:
   exact uninstall.
 - `evaluation/linux-vm-2hop/summary.json` — real two-hop relay with
   preserved operation and installation identity.
-- `evaluation/release-acceptance.json` — machine-readable O matrix.
+- `evaluation/windows/summary.json` — a real Windows 11 endpoint (10.0.0.180,
+  native Windows Python, OpenSSH transport): durable `exec` returning real
+  stdout, installation identity across a process restart, durable pause, exact
+  uninstall.
+- `evaluation/release-acceptance.json` — machine-readable O matrix, including
+  the Windows capability claim.
 - `docs/core-migration.md` — what changed in work order M.
 
-The Windows native service lifecycle remains explicitly `unverified`; a real
-Windows endpoint is required before support is claimed.  No detection
-resistance, invisibility, or superiority over Mirai/Aisuru/KimWolf/JackSkid/JDY
-is claimed.
+**Windows status.** Windows is now verified for what was actually exercised:
+a native Windows outpost process, durable exec, identity across restart, pause,
+and exact uninstall, over the host's own OpenSSH. Windows is still explicitly
+**unclaimed** for: service/scheduled-task persistence across a reboot, the
+WinRM transport (this endpoint exposes SSH, not WinRM), and any sensor/EDR
+observation. Those three are separate gates, not silent passes.
+
+No detection resistance, invisibility, or superiority over
+Mirai/Aisuru/KimWolf/JackSkid/JDY is claimed without the measured evidence in
+`docs/outpost-reference-comparison.md`.

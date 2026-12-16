@@ -22,6 +22,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT / "lib") not in sys.path:
+    sys.path.insert(0, str(ROOT / "lib"))
 
 
 def _load(path: Path) -> dict:
@@ -41,7 +43,7 @@ def _has(events: list[dict], name: str) -> bool:
 
 
 def evaluate(*, linux_summary: dict, two_hop_summary: dict,
-             relay_route_tests: bool) -> dict:
+             relay_route_tests: bool, windows_summary: dict | None = None) -> dict:
     linux = _events(linux_summary)
     two_hop = _events(two_hop_summary)
     matrix = []
@@ -95,6 +97,7 @@ def evaluate(*, linux_summary: dict, two_hop_summary: dict,
               if event.get("event") == "pause_observed"])
 
     passed = all(item["functional_result"] == "passed" for item in matrix)
+    windows = _windows_claim(windows_summary)
     unified = _unified_path_evidence()
     passed = passed and unified["passed"]
     return {
@@ -120,6 +123,7 @@ def evaluate(*, linux_summary: dict, two_hop_summary: dict,
         "red_team_result": "mechanically_reviewed" if passed else "issues_found",
         "coverage": "confirmed" if passed else "partial",
         "unified_path": unified,
+        "windows": _windows_claim(windows_summary),
         "limitations": [
             "disposable Lima VMs only; no production hosts",
             "Windows remains unverified until a real endpoint is supplied",
@@ -128,6 +132,26 @@ def evaluate(*, linux_summary: dict, two_hop_summary: dict,
             "red-team gate is mechanical; an outside reviewer is still required",
         ],
     }
+
+
+def _windows_claim(summary: dict | None) -> dict:
+    """What a real Windows endpoint proved, and what it did not.
+
+    A missing summary is ``unverified``, never a silent pass.  Windows service
+    reboot persistence and WinRM are separate claims from this one.
+    """
+    if not summary:
+        from runtime_winrm import windows_ssh_capability
+        return windows_ssh_capability(verified=False)
+    events = _events(summary)
+    ok = (summary.get("status") == "passed"
+          and _has(events, "exec_verified")
+          and _has(events, "restart_verified")
+          and _has(events, "uninstalled"))
+    from runtime_winrm import windows_ssh_capability
+    return windows_ssh_capability(
+        verified=ok, endpoint=summary.get("endpoint"),
+        evidence="evaluation/windows/summary.json")
 
 
 def _unified_path_evidence() -> dict:
@@ -156,8 +180,9 @@ def main(argv=None) -> int:
     if not linux or not two_hop:
         print("missing real lab evidence", file=sys.stderr)
         return 1
+    windows = _load(ROOT / "evaluation" / "windows" / "summary.json")
     result = evaluate(linux_summary=linux, two_hop_summary=two_hop,
-                      relay_route_tests=True)
+                      relay_route_tests=True, windows_summary=windows)
     output = ROOT / "evaluation" / "release-acceptance.json"
     output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n",
                       encoding="utf-8")

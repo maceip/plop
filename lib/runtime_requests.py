@@ -226,8 +226,13 @@ class Registration:
     @classmethod
     def from_file(cls, path):
         root = Path(path).resolve()
-        if not root.is_file() or root.stat().st_mode & 0o022:
-            raise RequestRefusal("registration must be protected and never group/world-writable")
+        if not root.is_file():
+            raise RequestRefusal("registration must be a regular file")
+        # Windows has no meaningful group/other bits; the ACL is the protection
+        # mechanism there, so the mode check applies only to POSIX systems.
+        if os.name == "posix" and root.stat().st_mode & 0o022:
+            raise RequestRefusal(
+                "registration must be protected and never group/world-writable")
         try:
             return cls(json.loads(root.read_text(encoding="utf-8")))
         except (OSError, UnicodeDecodeError, ValueError) as exc:

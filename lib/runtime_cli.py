@@ -310,11 +310,16 @@ def _provision_installation(state, spec, *, installation_id=None,
         auto_failover=spec.get("auto_failover", False),
         credential=credential, installation_id=installation_id,
         grant_id=grant)
+    # The workspace root must be a real absolute path the outpost can use: a
+    # literal "{install_root}" placeholder is only resolved later by the
+    # systemd installer, and never on the Windows/enroll path.
+    install_root = spec.get("install_root") or f"/var/lib/sapper-outposts/{installation_id}"
+    workspace_root = spec.get("workspace_root") or f"{install_root}/state"
     registration = {
         "installation_id": installation_id,
         "generation": int(spec.get("generation", 1)),
         "credential": credential,
-        "workspace_root": spec.get("workspace_root", "{install_root}/state"),
+        "workspace_root": workspace_root,
         "profiles": _profiles(material_paths, spec),
         "transport_order": spec["transport_order"],
         "auto_failover": bool(spec.get("auto_failover", False)),

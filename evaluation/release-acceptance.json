@@ -2865,5 +2865,29 @@
     "legacy_modules_present": [],
     "passed": true,
     "sapper_profile_switch_present": false
+  },
+  "windows": {
+    "adapter": "native_ssh",
+    "endpoint": "10.0.0.180",
+    "evidence": "evaluation/windows/summary.json",
+    "host_key_pinning": "required",
+    "operations": [
+      "exec"
+    ],
+    "platform": "windows",
+    "status": "working",
+    "transport": "ssh",
+    "unclaimed": [
+      "Windows service reboot persistence",
+      "WinRM transport",
+      "sensor/EDR observation"
+    ],
+    "verified": [
+      "native Windows agent",
+      "durable exec with real stdout",
+      "installation identity across process restart",
+      "durable pause",
+      "exact uninstall"
+    ]
   }
 }

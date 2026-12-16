@@ -1,0 +1,358 @@
+{
+  "does_not_prove": [
+    "Windows service / scheduled-task persistence across reboot",
+    "WinRM transport (this host exposes OpenSSH, not WinRM)",
+    "any sensor or EDR observation"
+  ],
+  "endpoint": "10.0.0.180",
+  "installation_id": "inst_c0ffee0123456789",
+  "limitations": [
+    "single authorized workstation, not a production fleet",
+    "no reboot-survival claim until a Windows service gate runs"
+  ],
+  "observations": [
+    {
+      "event": "lab_start",
+      "host": "10.0.0.180",
+      "host_address": "10.0.0.242",
+      "platform": "windows",
+      "time": "2026-12-16T07:32:02Z"
+    },
+    {
+      "event": "headend_port",
+      "port": 62015,
+      "time": "2026-12-16T07:32:02Z"
+    },
+    {
+      "command": "if exist \"C:/Users/mac/sapper-lab\" rmdir /s /q \"C:/Users/mac/sapper-lab\"",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "",
+      "time": "2026-12-16T07:32:03Z"
+    },
+    {
+      "command": "mkdir \"C:/Users/mac/sapper-lab\"",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "",
+      "time": "2026-12-16T07:32:03Z"
+    },
+    {
+      "command": "mkdir \"C:/Users/mac/sapper-lab\\state\" 2>nul",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "",
+      "time": "2026-12-16T07:32:03Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_agent.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_agent.py",
+      "time": "2026-12-16T07:32:04Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_agent_server.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_agent_server.py",
+      "time": "2026-12-16T07:32:04Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_channel.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_channel.py",
+      "time": "2026-12-16T07:32:05Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_jobs.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_jobs.py",
+      "time": "2026-12-16T07:32:05Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_requests.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_requests.py",
+      "time": "2026-12-16T07:32:06Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_ssh.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_ssh.py",
+      "time": "2026-12-16T07:32:06Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_state.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_state.py",
+      "time": "2026-12-16T07:32:07Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_schemas.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_schemas.py",
+      "time": "2026-12-16T07:32:07Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_transports.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_transports.py",
+      "time": "2026-12-16T07:32:08Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_install.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_install.py",
+      "time": "2026-12-16T07:32:08Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/runtime_recovery.py",
+      "event": "copy",
+      "source": "/Users/mac/plop/lib/runtime_recovery.py",
+      "time": "2026-12-16T07:32:09Z"
+    },
+    {
+      "command": "python -c \"import sys; print(sys.version.split()[0])\"",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "3.13.14\n",
+      "time": "2026-12-16T07:32:10Z"
+    },
+    {
+      "event": "remote_python",
+      "time": "2026-12-16T07:32:10Z",
+      "version": "3.13.14"
+    },
+    {
+      "argv": [
+        "outpost",
+        "enroll",
+        "--spec",
+        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-win-lab-6vvb9tle/enroll.json"
+      ],
+      "event": "cli",
+      "result": {
+        "credential_material": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-win-lab-6vvb9tle/core/credentials/inst_c0ffee0123456789",
+        "engagement_id": "eng_7f59cd4ff36ac8a6",
+        "generation": 1,
+        "grant_id": "grant_322c613589865d8f",
+        "installation_id": "inst_c0ffee0123456789",
+        "registration": {
+          "auto_failover": false,
+          "discovery": {},
+          "generation": 1,
+          "installation_id": "inst_c0ffee0123456789",
+          "interval_seconds": 0,
+          "pause_seconds": 0,
+          "platform": "windows",
+          "relay_client": null,
+          "relay_clients": {},
+          "relay_gateway": null,
+          "request_policy": "direct_only",
+          "retry_cap": 8,
+          "retry_window_seconds": 3600,
+          "routes": {},
+          "timeout": 10,
+          "transport_order": [
+            "native_ssh"
+          ],
+          "workspace_root": "C:/Users/mac/sapper-lab/state"
+        },
+        "status": "enrolled",
+        "transport_order": [
+          "native_ssh"
+        ]
+      },
+      "time": "2026-12-16T07:32:10Z"
+    },
+    {
+      "event": "enrolled",
+      "installation_id": "inst_c0ffee0123456789",
+      "time": "2026-12-16T07:32:10Z",
+      "transport_order": [
+        "native_ssh"
+      ]
+    },
+    {
+      "event": "broker_started",
+      "headends": {
+        "ssh": [
+          [
+            "0.0.0.0",
+            62015
+          ]
+        ],
+        "tls": []
+      },
+      "time": "2026-12-16T07:32:10Z"
+    },
+    {
+      "command": "mkdir \"C:/Users/mac/sapper-lab\\credentials\" 2>nul",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "",
+      "time": "2026-12-16T07:32:10Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/credentials/controller-ssh.pub",
+      "event": "copy",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-win-lab-6vvb9tle/core/credentials/inst_c0ffee0123456789/controller-ssh.pub",
+      "time": "2026-12-16T07:32:11Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/credentials/outpost-ssh.key",
+      "event": "copy",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-win-lab-6vvb9tle/core/credentials/inst_c0ffee0123456789/outpost-ssh.key",
+      "time": "2026-12-16T07:32:11Z"
+    },
+    {
+      "destination": "C:/Users/mac/sapper-lab/agent-config.json",
+      "event": "copy",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-win-lab-6vvb9tle/agent-config.json",
+      "time": "2026-12-16T07:32:12Z"
+    },
+    {
+      "event": "enqueued",
+      "key": "first",
+      "operation_id": "op_win_first",
+      "time": "2026-12-16T07:32:12Z"
+    },
+    {
+      "command": "cd /d \"C:/Users/mac/sapper-lab\" && python runtime_agent.py --config agent-config.json --force-contact",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "Connected (version 2.0, client paramiko_5.1.0)\nAuthentication (publickey) successful!\n{\"next_wake\": 1797406333.670572, \"outcome\": {\"operation_id\": \"op_win_first\", \"result\": {\"bounded_terminated\": false, \"cancel_requested\": false, \"duration_seconds\": 0.047, \"exit_code\": 0, \"ok\": true, \"operation_id\": \"op_win_first\", \"protocol\": \"sapper-c2/1\", \"request_digest\": \"14af4663b20384767ede183913ba88d71b06cbb0585fdcf0dbb42c4ecadb5eb2\", \"result_ref\": \"obs_f00a8b5ef8311497e4b770f5\", \"stderr_base64\": \"\", \"stdout_base64\": \"d2luZG93cy1vdXRwb3N0LW9rDQo=\", \"type\": \"RESULT\"}, \"status\": \"executed\"}, \"profile\": \"native_ssh\", \"reason\": \"forced\", \"status\": \"contacted\"}\n",
+      "time": "2026-12-16T07:32:13Z"
+    },
+    {
+      "event": "exec_contacted",
+      "operation_id": "op_win_first",
+      "time": "2026-12-16T07:32:13Z"
+    },
+    {
+      "command": "cd /d \"C:/Users/mac/sapper-lab\" && python runtime_agent.py --config agent-config.json --force-contact",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "Connected (version 2.0, client paramiko_5.1.0)\nAuthentication (publickey) successful!\n{\"next_wake\": 0, \"outcome\": {\"status\": \"no_work\"}, \"profile\": \"native_ssh\", \"reason\": \"forced\", \"status\": \"contacted\"}\n",
+      "time": "2026-12-16T07:32:15Z"
+    },
+    {
+      "event": "result",
+      "exit_code": 0,
+      "key": "first",
+      "ok": true,
+      "operation_id": "op_win_first",
+      "stdout": "d2luZG93cy1vdXRwb3N0LW9rDQo=",
+      "time": "2026-12-16T07:32:15Z"
+    },
+    {
+      "event": "exec_verified",
+      "installation_id": "inst_c0ffee0123456789",
+      "stdout": "windows-outpost-ok",
+      "time": "2026-12-16T07:32:15Z"
+    },
+    {
+      "event": "enqueued",
+      "key": "after-restart",
+      "operation_id": "op_win_after-restart",
+      "time": "2026-12-16T07:32:15Z"
+    },
+    {
+      "command": "cd /d \"C:/Users/mac/sapper-lab\" && python runtime_agent.py --config agent-config.json --force-contact",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "Connected (version 2.0, client paramiko_5.1.0)\nAuthentication (publickey) successful!\n{\"next_wake\": 1797406336.7023668, \"outcome\": {\"operation_id\": \"op_win_after-restart\", \"result\": {\"bounded_terminated\": false, \"cancel_requested\": false, \"duration_seconds\": 0.046, \"exit_code\": 0, \"ok\": true, \"operation_id\": \"op_win_after-restart\", \"protocol\": \"sapper-c2/1\", \"request_digest\": \"970ca8c75a37d556f58e02330bd948c6cbeea4ee0a3fa1bb98888636db7c858e\", \"result_ref\": \"obs_803aa7c9fcddeb64e9da9966\", \"stderr_base64\": \"\", \"stdout_base64\": \"YWZ0ZXItcmVzdGFydA0K\", \"type\": \"RESULT\"}, \"status\": \"executed\"}, \"profile\": \"native_ssh\", \"reason\": \"forced\", \"status\": \"contacted\"}\n",
+      "time": "2026-12-16T07:32:16Z"
+    },
+    {
+      "command": "cd /d \"C:/Users/mac/sapper-lab\" && python runtime_agent.py --config agent-config.json --force-contact",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "Connected (version 2.0, client paramiko_5.1.0)\nAuthentication (publickey) successful!\n{\"next_wake\": 0, \"outcome\": {\"status\": \"no_work\"}, \"profile\": \"native_ssh\", \"reason\": \"forced\", \"status\": \"contacted\"}\n",
+      "time": "2026-12-16T07:32:18Z"
+    },
+    {
+      "event": "result",
+      "exit_code": 0,
+      "key": "after-restart",
+      "ok": true,
+      "operation_id": "op_win_after-restart",
+      "stdout": "YWZ0ZXItcmVzdGFydA0K",
+      "time": "2026-12-16T07:32:18Z"
+    },
+    {
+      "event": "restart_verified",
+      "generation": 1,
+      "result_ok": true,
+      "time": "2026-12-16T07:32:18Z"
+    },
+    {
+      "argv": [
+        "outpost",
+        "pause",
+        "--installation-id",
+        "inst_c0ffee0123456789",
+        "--seconds",
+        "30"
+      ],
+      "event": "cli",
+      "result": {
+        "broker": {
+          "next_wake": 1797406368.0547829,
+          "type": "PAUSE_ACK"
+        },
+        "installation_id": "inst_c0ffee0123456789",
+        "next_wake": 1797406368.0547829,
+        "status": "pause_recorded"
+      },
+      "time": "2026-12-16T07:32:18Z"
+    },
+    {
+      "event": "pause_observed",
+      "next_wake": 1797406368.0547829,
+      "time": "2026-12-16T07:32:18Z"
+    },
+    {
+      "command": "if exist \"C:/Users/mac/sapper-lab\" rmdir /s /q \"C:/Users/mac/sapper-lab\"",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "",
+      "time": "2026-12-16T07:32:18Z"
+    },
+    {
+      "command": "if exist \"C:/Users/mac/sapper-lab\" (exit 1) else (exit 0)",
+      "event": "ssh",
+      "rc": 0,
+      "stderr": "",
+      "stdout": "",
+      "time": "2026-12-16T07:32:18Z"
+    },
+    {
+      "event": "uninstalled",
+      "remote_root_absent": true,
+      "time": "2026-12-16T07:32:18Z"
+    }
+  ],
+  "operation_ids": {
+    "after-restart": "op_win_after-restart",
+    "first": "op_win_first"
+  },
+  "platform": "windows",
+  "proves": [
+    "agent runs under native Windows Python",
+    "durable exec result returned over the outpost protocol",
+    "installation identity survives a process restart",
+    "pause is recorded durably",
+    "uninstall removes exactly the owned directory"
+  ],
+  "status": "passed"
+}

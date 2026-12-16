@@ -65,6 +65,32 @@ def capability(*, verified: bool = False,
             "certificate_verification": "required"}
 
 
+def windows_ssh_capability(*, verified: bool = False,
+                           endpoint: str | None = None,
+                           evidence: str | None = None) -> dict:
+    """Windows reached over the host's own OpenSSH, not WinRM.
+
+    This is a separate claim from :func:`capability`: it states what a real
+    Windows endpoint proved and keeps what it did not prove explicit.
+    """
+    base = {"platform": "windows", "adapter": "native_ssh",
+            "transport": "ssh", "host_key_pinning": "required",
+            "operations": ["exec"]}
+    if not verified:
+        return {**base, "status": "unverified",
+                "reason": "no real authorized Windows SSH endpoint has been tested"}
+    if not endpoint or not evidence:
+        raise WinRMError(
+            "verified Windows capability requires endpoint and evidence")
+    return {**base, "status": "working", "endpoint": endpoint,
+            "evidence": evidence,
+            "verified": ["native Windows agent", "durable exec with real stdout",
+                         "installation identity across process restart",
+                         "durable pause", "exact uninstall"],
+            "unclaimed": ["Windows service reboot persistence",
+                          "WinRM transport", "sensor/EDR observation"]}
+
+
 @dataclass(frozen=True)
 class WinRMCredential:
     username: str
@@ -194,5 +220,5 @@ def _xml_escape(value: str) -> str:
 
 __all__ = [
     "WINRM_DEFAULT_PORT", "WinRMAuthenticationError", "WinRMAdapter",
-    "WinRMCredential", "WinRMError", "capability",
+    "WinRMCredential", "WinRMError", "capability", "windows_ssh_capability",
 ]
