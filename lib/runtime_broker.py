@@ -57,6 +57,28 @@ class _UnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
         super().__init__(str(path), handler)
 
 
+def _carries_discovery(message):
+    """True when this protocol message delivered a discovery result.
+
+    Discovery outcomes are the only ones that can grow the foothold, so this is
+    the exact trigger for expansion — not every contact.
+    """
+    if not isinstance(message, dict):
+        return False
+    candidates = []
+    result = message.get("result")
+    if isinstance(result, dict):
+        candidates.append(result)
+    candidates.append(message)
+    for candidate in candidates:
+        if candidate.get("request_kind") == "DISCOVER" and "hosts" in candidate:
+            return True
+        request = candidate.get("request")
+        if isinstance(request, dict) and request.get("operation") == "discover":
+            return True
+    return False
+
+
 class CoreBroker:
     """One operator-owned core: state, head-ends, and local control socket."""
 
@@ -78,6 +100,44 @@ class CoreBroker:
         # replacement, so remote work is not duplicated.
         self.worker_leases = {}
         self.worker_ttl = 900
+        # Autonomous expansion: the broker is the always-on component, so the
+        # discover -> enrol -> install loop belongs here rather than in a
+        # command an operator must remember to type.  It stays bounded by an
+        # explicit cap and acts only on results an outpost already produced
+        # from its own authorized scope.
+        self.expand_enabled = os.environ.get("SAPPER_AUTO_EXPAND", "1") != "0"
+        self.expand_key = os.environ.get("SAPPER_EXPAND_SSH_KEY")
+        self.expand_user = os.environ.get("SAPPER_EXPAND_SSH_USER", "root")
+        self.expand_cap = int(os.environ.get("SAPPER_EXPAND_MAX_HOSTS", "4"))
+
+    def expand_after_contact(self, installation_id):
+        """Grow the foothold from work this outpost already finished.
+
+        Called after a contact that may have produced a discovery result.  The
+        loop is: read the outpost's persisted discovery, enrol reachable SSH
+        hosts still inside that outpost's declared scope, and install the
+        runtime on each when an expansion key is configured.  It never scans,
+        never widens scope, and does nothing twice.
+        """
+        if not self.expand_enabled:
+            return {"status": "disabled"}
+        if not self.state.installation_registration(installation_id):
+            return {"status": "unknown_installation"}
+        # Local import: runtime_cli imports the broker for its control client.
+        from runtime_cli import expand_from_installation
+
+        try:
+            result = expand_from_installation(
+                self.state, installation_id,
+                max_hosts=self.expand_cap,
+                ssh_key=self.expand_key, ssh_user=self.expand_user,
+                module_root=Path(__file__).resolve().parent)
+        except Exception as exc:  # expansion must never break an outpost contact
+            return {"status": "failed", "error": str(exc)[:300]}
+        if result.get("enrolled"):
+            self.counters["expanded_hosts"] = (
+                self.counters.get("expanded_hosts", 0) + len(result["enrolled"]))
+        return result
 
     # -- installation registry --------------------------------------------
     def _registration(self, installation_id):
@@ -122,6 +182,15 @@ class CoreBroker:
             if message.get("type") in ("HELLO", "RESUME"):
                 self.state.touch_installation_contact(
                     installation_id, profile or ("https" if tls else "native_ssh"))
+            # A contact that carried a discovery result is the trigger for the
+            # autonomous cycle: the outpost found hosts inside its own
+            # authorized scope, so the core enrols and installs them without an
+            # operator typing `expand`.  Off-thread so a slow install never
+            # delays the outpost's next contact.
+            if _carries_discovery(message):
+                threading.Thread(
+                    target=self.expand_after_contact, args=(installation_id,),
+                    daemon=True).start()
             return answer
 
         with self._lock:

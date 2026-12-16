@@ -369,27 +369,28 @@ def cmd_enroll(args):
     return result
 
 
-def cmd_expand(args):
-    """Turn discovered, explicitly authorized SSH hosts into outposts.
+def expand_from_installation(state, installation_id, *, max_hosts=4,
+                             ssh_key=None, ssh_user="root",
+                             module_root=None, host_filter=None):
+    """Grow the foothold from one outpost's already-completed discovery.
 
-    Expansion is bounded in three ways and never self-authorizes: the target
-    must already be inside the parent's declared discovery scope, the parent's
-    consumed budget must leave ``--max-hosts`` room, and a host already
-    enrolled for this engagement is skipped.  Nothing here scans.
+    This is the whole autonomous cycle in one call: read the discovery result
+    the outpost produced from its own authorized scope, enrol reachable SSH
+    hosts inside that scope, and install the runtime on each.  It never scans
+    and never widens scope; a host that already has a resource is skipped.
     """
-    state = _state(args)
-    record = state.installation_registration(args.from_installation)
+    record = state.installation_registration(installation_id)
     if record is None:
         raise CliError("expand needs an enrolled --from-installation")
     parent = record["registration"]
-    engagement = _engagement_of(state, args.from_installation)
-    discovered = _discovered_ssh_hosts(state, args.from_installation)
+    engagement = _engagement_of(state, installation_id)
+    discovered = _discovered_ssh_hosts(state, installation_id)
     if not discovered:
-        raise CliError(
-            "no discovery results yet; enable discovery on the parent outpost first")
-    offered = discovered[: max(1, args.max_hosts)]
-    # Provisioning adds an authorized resource row per host, so an existing
-    # resource is the durable proof that this host is already an outpost.
+        return {"status": "no_discovery", "from": installation_id,
+                "enrolled": [], "skipped": [], "installed": 0}
+    if host_filter is not None:
+        discovered = [h for h in discovered if host_filter(h)]
+    offered = discovered[: max(1, max_hosts)]
     known = {row["authority"] for row in state.engagement_resources(engagement)}
     enrolled, skipped = [], []
     for host in offered:
@@ -402,39 +403,47 @@ def cmd_expand(args):
             "ssh_port": int(host["port"]),
             "transport_order": parent["transport_order"],
             "resource": authority,
-            "platform": "linux",
+            "platform": parent.get("platform", "linux"),
             "discovery": {},
             "relay_gateway": parent.get("relay_gateway"),
-            "approval_ref": f"expand:{args.from_installation}",
+            "approval_ref": f"expand:{installation_id}",
         }
         provisioned = _provision_installation(state, spec, engagement=engagement)
-        entry = {
-            "installation_id": provisioned["installation_id"],
-            "resource": authority,
-        }
-        key_path = args.ssh_key or os.environ.get("SAPPER_EXPAND_SSH_KEY")
-        if key_path:
-            # Enrolment alone leaves an installation that exists only on the
-            # controller.  With an operator-supplied key, expansion finishes the
-            # job: push the reviewed runtime and apply the same installer.
+        entry = {"installation_id": provisioned["installation_id"],
+                 "resource": authority}
+        if ssh_key:
             entry["install"] = _install_remote_host(
-                provisioned, host, key_path, args)
+                state, provisioned, host, ssh_key, ssh_user, module_root)
         enrolled.append(entry)
-    result = {"status": "expanded", "from": args.from_installation,
-              "discovered": len(discovered), "offered": len(offered),
-              "enrolled": enrolled, "skipped": skipped,
-              "max_hosts": args.max_hosts,
-              "installed": sum(1 for item in enrolled if "install" in item)}
+    return {"status": "expanded", "from": installation_id,
+            "discovered": len(discovered), "offered": len(offered),
+            "enrolled": enrolled, "skipped": skipped,
+            "max_hosts": max_hosts,
+            "installed": sum(1 for item in enrolled if "install" in item)}
+
+
+def cmd_expand(args):
+    """Operator command wrapper over expand_from_installation."""
+    state = _state(args)
+    result = expand_from_installation(
+        state, args.from_installation,
+        max_hosts=args.max_hosts,
+        ssh_key=args.ssh_key or os.environ.get("SAPPER_EXPAND_SSH_KEY"),
+        ssh_user=args.ssh_user,
+        module_root=args.module_root,
+        # An explicit install root only makes sense for a single host.
+        )
     print(json.dumps(result, sort_keys=True))
     return result
 
 
-def _install_remote_host(provisioned, host, key_path, args) -> dict:
+def _install_remote_host(state, provisioned, host, key_path, ssh_user="root",
+                         module_root=None, install_root=None,
+                         ssh_timeout=20) -> dict:
     """Push the reviewed runtime to one newly enrolled host and install it."""
-    state = _state(args)
     registration = provisioned["registration"]
     material = Path(provisioned["material"])
-    install_root = (args.install_root
+    install_root = (install_root
                     or f"/var/lib/sapper-outposts/{provisioned['installation_id']}")
     assets = []
     for name in ("controller-ssh.pub", "outpost-ssh.key"):
@@ -451,13 +460,13 @@ def _install_remote_host(provisioned, host, key_path, args) -> dict:
         timeout=registration["timeout"],
         request_policy=registration["request_policy"],
         install_root=install_root,
-        module_root=str(args.module_root or Path(__file__).resolve().parent),
-        python=getattr(args, "guest_python", None) or "/usr/bin/python3",
+        module_root=str(module_root or Path(__file__).resolve().parent),
+        python="/usr/bin/python3",
         assets=assets)
     installer = RemoteInstaller(
-        host=host["host"], port=int(host["port"]), username=args.ssh_user,
+        host=host["host"], port=int(host["port"]), username=ssh_user,
         private_key_path=key_path, server_key_path=None,
-        timeout=args.ssh_timeout)
+        timeout=ssh_timeout)
     return installer.run(spec)
 
 

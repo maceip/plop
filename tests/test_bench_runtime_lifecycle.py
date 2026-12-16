@@ -376,11 +376,12 @@ class ExpansionTests(unittest.TestCase):
             "discovery": {}, "relay_gateway": None, "relay_clients": {},
             "relay_client": None, "controller_host": "127.0.0.1",
             "resource": "127.0.0.1:2222"}, {"host": "127.0.0.1"})
-        args = runtime_cli.build_parser().parse_args([
-            "--state-root", str(empty), "outpost", "expand",
-            "--from-installation", "inst_bbbbbbbbbbbbbbbb"])
-        with self.assertRaises(runtime_cli.CliError):
-            runtime_cli.cmd_expand(args)
+        # No discovery result means nothing to expand — reported, not an error,
+        # so the broker can call this on every contact without special-casing.
+        from runtime_cli import expand_from_installation
+        result = expand_from_installation(state, "inst_bbbbbbbbbbbbbbbb")
+        self.assertEqual(result["status"], "no_discovery")
+        self.assertEqual(result["enrolled"], [])
 
 
 class WorkerPathTests(unittest.TestCase):

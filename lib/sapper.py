@@ -4003,6 +4003,37 @@ def format_time_budget(deadline: float | None) -> str:
     return f"{text} remaining until the {local_end} deadline (local time)"
 
 
+def _hold_expand(store: Store) -> dict:
+    """One autonomous expansion attempt for a graph that already met its goal."""
+    try:
+        arena = _load_arena_module()
+        if not arena.has_runtime_engagement(store.root):
+            return {"status": "unbound", "enrolled": []}
+        from runtime_state import RuntimeState
+        state = RuntimeState(arena.runtime_control_root(store.root)).open()
+        from runtime_cli import expand_from_installation
+        return expand_from_installation(
+            state, _own_installation(state, store),
+            max_hosts=int(os.environ.get("SAPPER_EXPAND_MAX_HOSTS", "4")),
+            ssh_key=os.environ.get("SAPPER_EXPAND_SSH_KEY"),
+            ssh_user=os.environ.get("SAPPER_EXPAND_SSH_USER", "root"),
+            module_root=Path(__file__).resolve().parent)
+    except Exception as exc:
+        return {"status": "failed", "enrolled": [], "error": str(exc)[:200]}
+
+
+def _own_installation(state, store: Store) -> str:
+    """The outpost installation this graph owns, if any."""
+    challenge = Path(store.root).resolve().parent.name
+    engagement = state.find_engagement(challenge)
+    if engagement is None:
+        raise FGError("no engagement for this challenge")
+    for record in state.installation_registrations():
+        if state.installation_engagement(record["installation_id"]) == engagement:
+            return record["installation_id"]
+    raise FGError("no installation enrolled for this engagement")
+
+
 def cmd_auto(args) -> int:
     """Drive the whole graph forward until goal reached or budget exhausted.
 
@@ -4043,8 +4074,17 @@ def cmd_auto(args) -> int:
         args.time_budget = format_time_budget(deadline)
         project = store.load_project()
         if project["status"] == "completed":
-            print(f"[auto] step {step}: project already completed")
-            break
+            if not getattr(args, "hold", False):
+                print(f"[auto] step {step}: project already completed")
+                break
+            # Hold mode: the objective is met, so keep the foothold growing.
+            # One bounded expansion attempt, then stop if there is nothing new.
+            grown = _hold_expand(store)
+            print(f"[auto] step {step}: goal met; expansion {grown.get('status')} "
+                  f"enrolled={len(grown.get('enrolled', []))}")
+            if not grown.get("enrolled"):
+                break
+            continue
         before = _graph_signature(store)
 
         # 1) reason
@@ -4971,6 +5011,8 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--verify", action="store_true", help="verify each explore result")
     sp.add_argument("--max-steps", type=int, default=8, help="max reason iterations")
     sp.add_argument("--max-explore", type=int, default=6, help="cap on explore dispatches")
+    sp.add_argument("--hold", action="store_true",
+                    help="after the goal is met, keep growing footholds instead of stopping")
     sp.add_argument("--minutes", type=int, default=None,
                     help="stop after this many minutes (match slot budget)")
     sp.add_argument("--deadline", default=None,
