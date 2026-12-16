@@ -236,6 +236,9 @@ class OperationDispatcher:
             if row["status"] not in ("complete", "failed", "canceled"):
                 outstanding.append({"operation_id": row["id"],
                                     "status": row["status"]})
+        # Freezing must mutate durable state: a returned flag alone would let a
+        # new submission through immediately after shutdown.
+        self.state.close_engagement(engagement_id)
         self.journal.record("engagement.shutdown", {
             "engagement_id": engagement_id, "reason": reason,
             "outstanding": outstanding,
@@ -280,6 +283,12 @@ class OperationDispatcher:
                 raise OperationError(f"unsupported operation {operation}")
             if result.error is not None:
                 raise OperationUncertain(result.error)
+            # Byte/process classes are charged after the measured result: a
+            # declaration that is never charged is not a budget.
+            for name, amount in _measured_budgets(result):
+                if amount:
+                    self.exposure.consume(request.grant_id, name, amount,
+                                          operation_id=request.operation_id, now=now)
             observation_id = self.state.record_observation(
                 source="runtime_operations", operation_id=request.operation_id,
                 structured=result.evidence(), safety_label="redacted", now=now)
@@ -394,6 +403,15 @@ class OperationDispatcher:
                 "FROM observations WHERE operation_id=? ORDER BY timestamp",
                 (operation_id,)).fetchall()
         return [dict(row) for row in rows]
+
+
+def _measured_budgets(result):
+    """Charge the classes that only become known after an operation runs."""
+    return (
+        ("transfer_bytes", max(0, int(result.request_bytes or 0)
+                               + int(result.response_bytes or 0))),
+        ("target_process_creations", 1 if result.operation == "ssh.exec" else 0),
+    )
 
 
 @dataclass(frozen=True)

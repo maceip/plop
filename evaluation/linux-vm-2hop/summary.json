@@ -8,7 +8,7 @@
       "hop1": "sapper-outpost-lab",
       "hop2": "sapper-hop2",
       "host_address": "192.168.200.2",
-      "time": "2026-12-16T05:41:55Z"
+      "time": "2026-12-16T08:06:23Z"
     },
     {
       "command": "sudo systemctl stop sapper-outpost-*.service 2>/dev/null || true",
@@ -16,7 +16,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:55Z",
+      "time": "2026-12-16T08:06:23Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -25,7 +25,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:55Z",
+      "time": "2026-12-16T08:06:23Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -34,7 +34,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:55Z",
+      "time": "2026-12-16T08:06:23Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -43,84 +43,84 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:55Z",
+      "time": "2026-12-16T08:06:23Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_install.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_install.py",
-      "time": "2026-12-16T05:41:55Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_install.py",
+      "time": "2026-12-16T08:06:23Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_jobs.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_jobs.py",
-      "time": "2026-12-16T05:41:55Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_jobs.py",
+      "time": "2026-12-16T08:06:23Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_agent.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_agent.py",
-      "time": "2026-12-16T05:41:56Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_agent.py",
+      "time": "2026-12-16T08:06:23Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_schemas.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_schemas.py",
-      "time": "2026-12-16T05:41:56Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_schemas.py",
+      "time": "2026-12-16T08:06:24Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_ssh.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_ssh.py",
-      "time": "2026-12-16T05:41:56Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_ssh.py",
+      "time": "2026-12-16T08:06:24Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_state.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_state.py",
-      "time": "2026-12-16T05:41:56Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_state.py",
+      "time": "2026-12-16T08:06:24Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_requests.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_requests.py",
-      "time": "2026-12-16T05:41:56Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_requests.py",
+      "time": "2026-12-16T08:06:24Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_recovery.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_recovery.py",
-      "time": "2026-12-16T05:41:56Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_recovery.py",
+      "time": "2026-12-16T08:06:24Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_channel.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_channel.py",
-      "time": "2026-12-16T05:41:56Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_channel.py",
+      "time": "2026-12-16T08:06:24Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_agent_server.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_agent_server.py",
-      "time": "2026-12-16T05:41:56Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_agent_server.py",
+      "time": "2026-12-16T08:06:24Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-src/runtime_transports.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-outpost-lab/runtime_transports.py",
-      "time": "2026-12-16T05:41:56Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-outpost-lab/runtime_transports.py",
+      "time": "2026-12-16T08:06:24Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -129,56 +129,56 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:57Z",
+      "time": "2026-12-16T08:06:24Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/cryptography-51.0.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/cryptography-51.0.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:41:57Z",
+      "time": "2026-12-16T08:06:25Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/paramiko-5.1.0-py3-none-any.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/paramiko-5.1.0-py3-none-any.whl",
-      "time": "2026-12-16T05:41:57Z",
+      "time": "2026-12-16T08:06:25Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/pynacl-1.6.2-cp38-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/pynacl-1.6.2-cp38-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:41:57Z",
+      "time": "2026-12-16T08:06:25Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/invoke-3.0.3-py3-none-any.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/invoke-3.0.3-py3-none-any.whl",
-      "time": "2026-12-16T05:41:57Z",
+      "time": "2026-12-16T08:06:25Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/pycparser-3.12-py3-none-any.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/pycparser-3.12-py3-none-any.whl",
-      "time": "2026-12-16T05:41:57Z",
+      "time": "2026-12-16T08:06:25Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/bcrypt-5.1.0-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/bcrypt-5.1.0-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:41:57Z",
+      "time": "2026-12-16T08:06:25Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/cffi-2.1.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/cffi-2.1.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:41:57Z",
+      "time": "2026-12-16T08:06:25Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -187,7 +187,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:57Z",
+      "time": "2026-12-16T08:06:25Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -196,7 +196,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:57Z",
+      "time": "2026-12-16T08:06:25Z",
       "vm": "sapper-hop2"
     },
     {
@@ -205,7 +205,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:58Z",
+      "time": "2026-12-16T08:06:26Z",
       "vm": "sapper-hop2"
     },
     {
@@ -214,7 +214,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:58Z",
+      "time": "2026-12-16T08:06:26Z",
       "vm": "sapper-hop2"
     },
     {
@@ -223,84 +223,84 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:58Z",
+      "time": "2026-12-16T08:06:26Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_install.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_install.py",
-      "time": "2026-12-16T05:41:58Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_install.py",
+      "time": "2026-12-16T08:06:26Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_jobs.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_jobs.py",
-      "time": "2026-12-16T05:41:58Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_jobs.py",
+      "time": "2026-12-16T08:06:26Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_agent.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_agent.py",
-      "time": "2026-12-16T05:41:58Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_agent.py",
+      "time": "2026-12-16T08:06:26Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_schemas.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_schemas.py",
-      "time": "2026-12-16T05:41:58Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_schemas.py",
+      "time": "2026-12-16T08:06:26Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_ssh.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_ssh.py",
-      "time": "2026-12-16T05:41:59Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_ssh.py",
+      "time": "2026-12-16T08:06:27Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_state.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_state.py",
-      "time": "2026-12-16T05:41:59Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_state.py",
+      "time": "2026-12-16T08:06:27Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_requests.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_requests.py",
-      "time": "2026-12-16T05:41:59Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_requests.py",
+      "time": "2026-12-16T08:06:27Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_recovery.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_recovery.py",
-      "time": "2026-12-16T05:41:59Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_recovery.py",
+      "time": "2026-12-16T08:06:27Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_channel.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_channel.py",
-      "time": "2026-12-16T05:41:59Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_channel.py",
+      "time": "2026-12-16T08:06:27Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_agent_server.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_agent_server.py",
-      "time": "2026-12-16T05:41:59Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_agent_server.py",
+      "time": "2026-12-16T08:06:27Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-src/runtime_transports.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/module-sapper-hop2/runtime_transports.py",
-      "time": "2026-12-16T05:41:59Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/module-sapper-hop2/runtime_transports.py",
+      "time": "2026-12-16T08:06:27Z",
       "vm": "sapper-hop2"
     },
     {
@@ -309,56 +309,56 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:59Z",
+      "time": "2026-12-16T08:06:27Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/cryptography-51.0.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/cryptography-51.0.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:41:59Z",
+      "time": "2026-12-16T08:06:28Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/paramiko-5.1.0-py3-none-any.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/paramiko-5.1.0-py3-none-any.whl",
-      "time": "2026-12-16T05:42:00Z",
+      "time": "2026-12-16T08:06:28Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/pynacl-1.6.2-cp38-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/pynacl-1.6.2-cp38-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:42:00Z",
+      "time": "2026-12-16T08:06:28Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/invoke-3.0.3-py3-none-any.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/invoke-3.0.3-py3-none-any.whl",
-      "time": "2026-12-16T05:42:00Z",
+      "time": "2026-12-16T08:06:28Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/pycparser-3.12-py3-none-any.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/pycparser-3.12-py3-none-any.whl",
-      "time": "2026-12-16T05:42:00Z",
+      "time": "2026-12-16T08:06:28Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/bcrypt-5.1.0-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/bcrypt-5.1.0-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:42:00Z",
+      "time": "2026-12-16T08:06:28Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/cffi-2.1.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/cffi-2.1.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:42:00Z",
+      "time": "2026-12-16T08:06:28Z",
       "vm": "sapper-hop2"
     },
     {
@@ -367,7 +367,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:42:00Z",
+      "time": "2026-12-16T08:06:29Z",
       "vm": "sapper-hop2"
     },
     {
@@ -376,7 +376,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:42:00Z",
+      "time": "2026-12-16T08:06:29Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -385,35 +385,35 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:42:00Z",
+      "time": "2026-12-16T08:06:29Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-relay/host.key",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/relay-host.key",
-      "time": "2026-12-16T05:42:01Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/relay-host.key",
+      "time": "2026-12-16T08:06:29Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-relay/client.pub",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/relay-client.pub",
-      "time": "2026-12-16T05:42:01Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/relay-client.pub",
+      "time": "2026-12-16T08:06:29Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-relay/client.key",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/relay-client.key",
-      "time": "2026-12-16T05:42:01Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/relay-client.key",
+      "time": "2026-12-16T08:06:29Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-relay/host.pub",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/relay-host.pub",
-      "time": "2026-12-16T05:42:01Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/relay-host.pub",
+      "time": "2026-12-16T08:06:29Z",
       "vm": "sapper-hop2"
     },
     {
@@ -422,49 +422,49 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:42:01Z",
+      "time": "2026-12-16T08:06:30Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-assets/relay-host.key",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/relay-host.key",
-      "time": "2026-12-16T05:42:01Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/relay-host.key",
+      "time": "2026-12-16T08:06:30Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-assets/relay-client.pub",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/relay-client.pub",
-      "time": "2026-12-16T05:42:01Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/relay-client.pub",
+      "time": "2026-12-16T08:06:30Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-assets/relay-client.key",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/relay-client.key",
-      "time": "2026-12-16T05:42:01Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/relay-client.key",
+      "time": "2026-12-16T08:06:30Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-assets/controller-ssh.pub",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/core/credentials/inst_1000000000000001/controller-ssh.pub",
-      "time": "2026-12-16T05:42:01Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/core/credentials/inst_1000000000000001/controller-ssh.pub",
+      "time": "2026-12-16T08:06:30Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/var/tmp/sapper-assets/outpost-ssh.key",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/core/credentials/inst_1000000000000001/outpost-ssh.key",
-      "time": "2026-12-16T05:42:02Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/core/credentials/inst_1000000000000001/outpost-ssh.key",
+      "time": "2026-12-16T08:06:30Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "destination": "/tmp/sapper-install.json",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/install-inst_1000000000000001.json",
-      "time": "2026-12-16T05:42:02Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/install-inst_1000000000000001.json",
+      "time": "2026-12-16T08:06:30Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -472,8 +472,8 @@
       "event": "ssh",
       "rc": 0,
       "stderr": "",
-      "stdout": "t-info/METADATA\", \"sha256\": \"143914f93191bef3bff7ba953dea6a38fb05f7f9e38e2a2e6ae31bd14ba81709\", \"uid\": 0}, {\"bytes\": 149, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/vendor/pynacl-1.6.2.dist-info/WHEEL\", \"sha256\": \"167cfb13a2a88dcbd7187c5d73c40a915db916323abee282c608c6e365c7a89e\", \"uid\": 0}, {\"bytes\": 13, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/vendor/pynacl-1.6.2.dist-info/top_level.txt\", \"sha256\": \"c1f744388fc6d912339b3b0cca1a6a3f5ec7521e8972a8bdf6da3d6872c4b25a\", \"uid\": 0}, {\"bytes\": 3125, \"gid\": 0, \"mode\": \"0664\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/vendor/pynacl-1.6.2.dist-info/RECORD\", \"sha256\": \"59fefe40020914df72a60c2923f0a957c7bf598f3e7f82cd56573ba7fb2a9018\", \"uid\": 0}, {\"bytes\": 9694, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/vendor/pynacl-1.6.2.dist-info/licenses/LICENSE\", \"sha256\": \"d3174ad63e721d4c9dccb8ad4320848992d314369bc46319720b5802c9153fe9\", \"uid\": 0}, {\"bytes\": 823, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/vendor/pynacl-1.6.2.dist-info/licenses/licenses/LICENSE.libsodium.txt\", \"sha256\": \"508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683\", \"uid\": 0}, {\"bytes\": 2347, \"gid\": 988, \"mode\": \"0640\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/registration.json\", \"sha256\": \"fb1083ad2395c110ee4b2a340cb47e42f9be54e15b34bf24c5d10e4d6b115a08\", \"uid\": 999}], \"generation\": 1, \"install_root\": \"/var/lib/sapper-outposts/inst_1000000000000001\", \"installation_id\": \"inst_1000000000000001\", \"manifest_sha256\": \"ad7eab25606583b9e8fb756a148fbe7bd4f9386d9abd94fb22ac2f961d59015e\", \"persistent\": true, \"service\": {\"active\": \"active\", \"enabled\": \"enabled\"}, \"status\": \"installed\", \"unit\": \"/etc/systemd/system/sapper-outpost-10000000.service\", \"unit_name\": \"sapper-outpost-10000000.service\", \"unit_sha256\": \"fe164782bf3db18bf07ff2fda1c89b8f77f3e28b0127dc7f4885870c4c73e8e3\"}\n",
-      "time": "2026-12-16T05:42:02Z",
+      "stdout": "t-info/METADATA\", \"sha256\": \"143914f93191bef3bff7ba953dea6a38fb05f7f9e38e2a2e6ae31bd14ba81709\", \"uid\": 0}, {\"bytes\": 149, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/vendor/pynacl-1.6.2.dist-info/WHEEL\", \"sha256\": \"167cfb13a2a88dcbd7187c5d73c40a915db916323abee282c608c6e365c7a89e\", \"uid\": 0}, {\"bytes\": 13, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/vendor/pynacl-1.6.2.dist-info/top_level.txt\", \"sha256\": \"c1f744388fc6d912339b3b0cca1a6a3f5ec7521e8972a8bdf6da3d6872c4b25a\", \"uid\": 0}, {\"bytes\": 3125, \"gid\": 0, \"mode\": \"0664\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/vendor/pynacl-1.6.2.dist-info/RECORD\", \"sha256\": \"59fefe40020914df72a60c2923f0a957c7bf598f3e7f82cd56573ba7fb2a9018\", \"uid\": 0}, {\"bytes\": 9694, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/vendor/pynacl-1.6.2.dist-info/licenses/LICENSE\", \"sha256\": \"d3174ad63e721d4c9dccb8ad4320848992d314369bc46319720b5802c9153fe9\", \"uid\": 0}, {\"bytes\": 823, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/vendor/pynacl-1.6.2.dist-info/licenses/licenses/LICENSE.libsodium.txt\", \"sha256\": \"508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683\", \"uid\": 0}, {\"bytes\": 2347, \"gid\": 988, \"mode\": \"0640\", \"path\": \"/var/lib/sapper-outposts/inst_1000000000000001/registration.json\", \"sha256\": \"d3a9fcaa8e6d21f3d15b82e9c5d04ba4d37634ace6dee5a5f184488df0d91fed\", \"uid\": 999}], \"generation\": 1, \"install_root\": \"/var/lib/sapper-outposts/inst_1000000000000001\", \"installation_id\": \"inst_1000000000000001\", \"manifest_sha256\": \"50130c77acf28e0ab7d4ecc789008612d655619eaf6c915ca265e161f2fdc0ed\", \"persistent\": true, \"service\": {\"active\": \"active\", \"enabled\": \"enabled\"}, \"status\": \"installed\", \"unit\": \"/etc/systemd/system/sapper-outpost-10000000.service\", \"unit_name\": \"sapper-outpost-10000000.service\", \"unit_sha256\": \"fe164782bf3db18bf07ff2fda1c89b8f77f3e28b0127dc7f4885870c4c73e8e3\"}\n",
+      "time": "2026-12-16T08:06:31Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -483,7 +483,7 @@
         "active": "active",
         "enabled": "enabled"
       },
-      "time": "2026-12-16T05:42:02Z",
+      "time": "2026-12-16T08:06:31Z",
       "unit": "sapper-outpost-10000000.service",
       "vm": "sapper-outpost-lab"
     },
@@ -491,7 +491,7 @@
       "event": "hop1_ready",
       "installation_id": "inst_1000000000000001",
       "relay_port": 2223,
-      "time": "2026-12-16T05:42:02Z"
+      "time": "2026-12-16T08:06:31Z"
     },
     {
       "event": "broker_started",
@@ -504,7 +504,7 @@
         ],
         "tls": []
       },
-      "time": "2026-12-16T05:42:02Z"
+      "time": "2026-12-16T08:06:31Z"
     },
     {
       "command": "ss -ltn | grep -q ':2223 ' && echo LISTEN",
@@ -512,7 +512,7 @@
       "rc": 1,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:42:02Z",
+      "time": "2026-12-16T08:06:31Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -521,13 +521,13 @@
       "rc": 0,
       "stderr": "",
       "stdout": "LISTEN\n",
-      "time": "2026-12-16T05:42:03Z",
+      "time": "2026-12-16T08:06:32Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "event": "hop1_relay_listening",
       "port": 2223,
-      "time": "2026-12-16T05:42:03Z"
+      "time": "2026-12-16T08:06:32Z"
     },
     {
       "command": "mkdir -p /var/tmp/sapper-assets",
@@ -535,28 +535,28 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:42:03Z",
+      "time": "2026-12-16T08:06:32Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-assets/relay-host.pub",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/relay-host.pub",
-      "time": "2026-12-16T05:42:04Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/relay-host.pub",
+      "time": "2026-12-16T08:06:32Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/var/tmp/sapper-assets/relay-client.key",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/relay-client.key",
-      "time": "2026-12-16T05:42:04Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/relay-client.key",
+      "time": "2026-12-16T08:06:32Z",
       "vm": "sapper-hop2"
     },
     {
       "destination": "/tmp/sapper-install.json",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-f82xnx9p/install-inst_0123456789abcdef.json",
-      "time": "2026-12-16T05:42:04Z",
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-2hop-_461wo_6/install-inst_0123456789abcdef.json",
+      "time": "2026-12-16T08:06:32Z",
       "vm": "sapper-hop2"
     },
     {
@@ -564,8 +564,8 @@
       "event": "ssh",
       "rc": 0,
       "stderr": "",
-      "stdout": "t-info/METADATA\", \"sha256\": \"143914f93191bef3bff7ba953dea6a38fb05f7f9e38e2a2e6ae31bd14ba81709\", \"uid\": 0}, {\"bytes\": 149, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/WHEEL\", \"sha256\": \"167cfb13a2a88dcbd7187c5d73c40a915db916323abee282c608c6e365c7a89e\", \"uid\": 0}, {\"bytes\": 13, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/top_level.txt\", \"sha256\": \"c1f744388fc6d912339b3b0cca1a6a3f5ec7521e8972a8bdf6da3d6872c4b25a\", \"uid\": 0}, {\"bytes\": 3125, \"gid\": 0, \"mode\": \"0664\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/RECORD\", \"sha256\": \"59fefe40020914df72a60c2923f0a957c7bf598f3e7f82cd56573ba7fb2a9018\", \"uid\": 0}, {\"bytes\": 9694, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/licenses/LICENSE\", \"sha256\": \"d3174ad63e721d4c9dccb8ad4320848992d314369bc46319720b5802c9153fe9\", \"uid\": 0}, {\"bytes\": 823, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/licenses/licenses/LICENSE.libsodium.txt\", \"sha256\": \"508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683\", \"uid\": 0}, {\"bytes\": 1573, \"gid\": 981, \"mode\": \"0640\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/registration.json\", \"sha256\": \"00e20b87b7e44816eed6f2f0c359db2dfc02b2d75061daf8f2925a72b3b26d06\", \"uid\": 999}], \"generation\": 1, \"install_root\": \"/var/lib/sapper-outposts/inst_0123456789abcdef\", \"installation_id\": \"inst_0123456789abcdef\", \"manifest_sha256\": \"beea4a6907b5df76e73361fc2e71d9988d5fa40a01d0d49c20e91004fa51dad7\", \"persistent\": true, \"service\": {\"active\": \"active\", \"enabled\": \"enabled\"}, \"status\": \"installed\", \"unit\": \"/etc/systemd/system/sapper-outpost-01234567.service\", \"unit_name\": \"sapper-outpost-01234567.service\", \"unit_sha256\": \"ef0ee435fced29288aebc14531a60ca16f4f967416992d0e6f29937d56eb7bb3\"}\n",
-      "time": "2026-12-16T05:42:04Z",
+      "stdout": "t-info/METADATA\", \"sha256\": \"143914f93191bef3bff7ba953dea6a38fb05f7f9e38e2a2e6ae31bd14ba81709\", \"uid\": 0}, {\"bytes\": 149, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/WHEEL\", \"sha256\": \"167cfb13a2a88dcbd7187c5d73c40a915db916323abee282c608c6e365c7a89e\", \"uid\": 0}, {\"bytes\": 13, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/top_level.txt\", \"sha256\": \"c1f744388fc6d912339b3b0cca1a6a3f5ec7521e8972a8bdf6da3d6872c4b25a\", \"uid\": 0}, {\"bytes\": 3125, \"gid\": 0, \"mode\": \"0664\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/RECORD\", \"sha256\": \"59fefe40020914df72a60c2923f0a957c7bf598f3e7f82cd56573ba7fb2a9018\", \"uid\": 0}, {\"bytes\": 9694, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/licenses/LICENSE\", \"sha256\": \"d3174ad63e721d4c9dccb8ad4320848992d314369bc46319720b5802c9153fe9\", \"uid\": 0}, {\"bytes\": 823, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/licenses/licenses/LICENSE.libsodium.txt\", \"sha256\": \"508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683\", \"uid\": 0}, {\"bytes\": 1573, \"gid\": 981, \"mode\": \"0640\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/registration.json\", \"sha256\": \"5e942ac73a1e84e3830e9baca37995755465115cb0b16f6365fb81bca4e9d4d2\", \"uid\": 999}], \"generation\": 1, \"install_root\": \"/var/lib/sapper-outposts/inst_0123456789abcdef\", \"installation_id\": \"inst_0123456789abcdef\", \"manifest_sha256\": \"b77cde00fe75a96baad22333905cacae9085513dd7f765a6fe1ec88e1346e284\", \"persistent\": true, \"service\": {\"active\": \"active\", \"enabled\": \"enabled\"}, \"status\": \"installed\", \"unit\": \"/etc/systemd/system/sapper-outpost-01234567.service\", \"unit_name\": \"sapper-outpost-01234567.service\", \"unit_sha256\": \"ef0ee435fced29288aebc14531a60ca16f4f967416992d0e6f29937d56eb7bb3\"}\n",
+      "time": "2026-12-16T08:06:33Z",
       "vm": "sapper-hop2"
     },
     {
@@ -575,14 +575,14 @@
         "active": "active",
         "enabled": "enabled"
       },
-      "time": "2026-12-16T05:42:04Z",
+      "time": "2026-12-16T08:06:33Z",
       "unit": "sapper-outpost-01234567.service",
       "vm": "sapper-hop2"
     },
     {
       "event": "hop2_installed",
       "installation_id": "inst_0123456789abcdef",
-      "time": "2026-12-16T05:42:04Z"
+      "time": "2026-12-16T08:06:33Z"
     },
     {
       "command": "ss -tnp | grep ':2223' | grep -q ESTAB",
@@ -590,7 +590,7 @@
       "rc": 1,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:42:05Z",
+      "time": "2026-12-16T08:06:33Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -599,13 +599,13 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:42:06Z",
+      "time": "2026-12-16T08:06:34Z",
       "vm": "sapper-outpost-lab"
     },
     {
       "event": "hop2_relay_connected",
       "gateway": "inst_1000000000000001",
-      "time": "2026-12-16T05:42:06Z"
+      "time": "2026-12-16T08:06:34Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-10000000.service",
@@ -613,7 +613,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:42:06Z",
+      "time": "2026-12-16T08:06:34Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -622,7 +622,7 @@
       "installation_id": "inst_0123456789abcdef",
       "operation_id": "op_2hop_exec",
       "stdout": "two-hop-ok",
-      "time": "2026-12-16T05:42:08Z"
+      "time": "2026-12-16T08:06:37Z"
     }
   ],
   "operation_id": "op_2hop_exec",

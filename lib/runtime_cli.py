@@ -22,7 +22,7 @@ from pathlib import Path
 
 from runtime_channel import PROTOCOL, new_session_secret
 from runtime_install import (
-    InstallError, install_local, install_spec_from_engagement,
+    InstallError, RemoteInstaller, install_local, install_spec_from_engagement,
     reconcile_local, uninstall_local, validate_install_spec,
 )
 from runtime_jobs import JobError
@@ -408,16 +408,57 @@ def cmd_expand(args):
             "approval_ref": f"expand:{args.from_installation}",
         }
         provisioned = _provision_installation(state, spec, engagement=engagement)
-        enrolled.append({
+        entry = {
             "installation_id": provisioned["installation_id"],
             "resource": authority,
-        })
+        }
+        key_path = args.ssh_key or os.environ.get("SAPPER_EXPAND_SSH_KEY")
+        if key_path:
+            # Enrolment alone leaves an installation that exists only on the
+            # controller.  With an operator-supplied key, expansion finishes the
+            # job: push the reviewed runtime and apply the same installer.
+            entry["install"] = _install_remote_host(
+                provisioned, host, key_path, args)
+        enrolled.append(entry)
     result = {"status": "expanded", "from": args.from_installation,
               "discovered": len(discovered), "offered": len(offered),
               "enrolled": enrolled, "skipped": skipped,
-              "max_hosts": args.max_hosts}
+              "max_hosts": args.max_hosts,
+              "installed": sum(1 for item in enrolled if "install" in item)}
     print(json.dumps(result, sort_keys=True))
     return result
+
+
+def _install_remote_host(provisioned, host, key_path, args) -> dict:
+    """Push the reviewed runtime to one newly enrolled host and install it."""
+    state = _state(args)
+    registration = provisioned["registration"]
+    material = Path(provisioned["material"])
+    install_root = (args.install_root
+                    or f"/var/lib/sapper-outposts/{provisioned['installation_id']}")
+    assets = []
+    for name in ("controller-ssh.pub", "outpost-ssh.key"):
+        source = material / name
+        if source.is_file():
+            assets.append({"source": str(source), "name": name})
+    spec = install_spec_from_engagement(
+        state, provisioned["installation_id"],
+        credential=registration["credential"],
+        generation=registration["generation"],
+        profiles=registration["profiles"],
+        transport_order=registration["transport_order"],
+        auto_failover=registration["auto_failover"],
+        timeout=registration["timeout"],
+        request_policy=registration["request_policy"],
+        install_root=install_root,
+        module_root=str(args.module_root or Path(__file__).resolve().parent),
+        python=getattr(args, "guest_python", None) or "/usr/bin/python3",
+        assets=assets)
+    installer = RemoteInstaller(
+        host=host["host"], port=int(host["port"]), username=args.ssh_user,
+        private_key_path=key_path, server_key_path=None,
+        timeout=args.ssh_timeout)
+    return installer.run(spec)
 
 
 def _engagement_of(state, installation_id: str) -> str:
@@ -762,6 +803,14 @@ def build_parser():
     expand.add_argument("--from-installation", required=True)
     expand.add_argument("--max-hosts", type=int, default=4,
                         help="upper bound on hosts enrolled by one expansion")
+    expand.add_argument("--ssh-key",
+                        help="private key for the discovered hosts; when given, "
+                             "expansion also pushes and installs the runtime")
+    expand.add_argument("--ssh-user", default="root")
+    expand.add_argument("--ssh-timeout", type=int, default=20)
+    expand.add_argument("--module-root")
+    expand.add_argument("--install-root",
+                        help="remote install root (default /var/lib/sapper-outposts/<id>)")
     return parser
 
 

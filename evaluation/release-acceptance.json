@@ -6,19 +6,19 @@
       "result": {
         "artifacts": [
           {
-            "bytes": 25102,
+            "bytes": 26328,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_agent.py",
-            "sha256": "18d8cc4e979ad2fa9df49bde17d7a1cbdb1f3585ad0e564ce4ccc78f4df186f7",
+            "sha256": "9f5b1fb0f994b2f2a04e3ce305eb24d92add00f08a02c945aa651f5582e3bf6a",
             "uid": 0
           },
           {
-            "bytes": 10064,
+            "bytes": 12142,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_agent_server.py",
-            "sha256": "d7bb64de95e97f0e467ab01270ed966d7206fb25e53f2edd721f1f65c423105c",
+            "sha256": "8401c41f1ff38ec143deeed1089d8eca146a99a8a8c720d23154e1a5e4692cb9",
             "uid": 0
           },
           {
@@ -38,11 +38,11 @@
             "uid": 0
           },
           {
-            "bytes": 41218,
+            "bytes": 41495,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_requests.py",
-            "sha256": "792b579562a8bb55c5b961220b6fbf08fbf5a6d96129dcb1be7c16bf00195ca9",
+            "sha256": "486027c0f99090fdceff9ac92e0a2439794f648b6c818b0ef750d7a4f0637e21",
             "uid": 0
           },
           {
@@ -54,11 +54,11 @@
             "uid": 0
           },
           {
-            "bytes": 97822,
+            "bytes": 98469,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_state.py",
-            "sha256": "062ac913354fdc0503831eaa89dd0c397bea9881463968bc42e5b5cd8f75ca26",
+            "sha256": "f5171ec80a3e9757ef514afac8ac553936c9b104b9c74a1956dec2b1e2551634",
             "uid": 0
           },
           {
@@ -78,11 +78,11 @@
             "uid": 0
           },
           {
-            "bytes": 31521,
+            "bytes": 39920,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_install.py",
-            "sha256": "0baada6a86b8faeb658e3e2533b13a752a6deb9fa0251b7df6b5e4ef9e9fedef",
+            "sha256": "fa12f5930f8961e24dacce8bb46a705369b691e3a1ed7d61b374e0e06ab6b3bf",
             "uid": 0
           },
           {
@@ -98,7 +98,7 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/ca.crt",
-            "sha256": "e95121b0d775e6c1f7e8ff2c64579ca3821df556b0920b4444c32787c872975c",
+            "sha256": "c4282520241d1dd75f445e079018bf5d579b72df1bb37e876488c2fdea772742",
             "uid": 999
           },
           {
@@ -106,7 +106,7 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/outpost.crt",
-            "sha256": "034a846d34682f6acbe47ec4e04080a14b750317bc6ab44ca06b6580d9ecc510",
+            "sha256": "fb3fd8be91ee10a83497ec1379f1e2e9fda5e1cac8f476bf09ca9468e8253990",
             "uid": 999
           },
           {
@@ -114,7 +114,7 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/outpost.crt.key",
-            "sha256": "60055f6f1f4bf012c41697bd79b324d5d4a93089e3a2d05fb2ed6cc787bd81dd",
+            "sha256": "db432909675c2d0dbbb2f441e3288c99438b7edc65af120689d6ba72afd2653b",
             "uid": 999
           },
           {
@@ -122,15 +122,15 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/controller-ssh.pub",
-            "sha256": "23521cbdd119fc81ee02d4660ee6241c7025430b2596297905902f6e45993661",
+            "sha256": "2552425d87994ef01bb121ae580c4b745ab0936d1adc451dd5eb28b48a9059bc",
             "uid": 999
           },
           {
-            "bytes": 1679,
+            "bytes": 1675,
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/outpost-ssh.key",
-            "sha256": "e19589f26ee043f144a5a11a4f28346687c93cfea9c23dde51809d5247bedd86",
+            "sha256": "2046bca495b04701215a6e998b634ad205ecb52bc25fdb951aec5882eca91019",
             "uid": 999
           },
           {
@@ -2666,14 +2666,14 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/registration.json",
-            "sha256": "f0da4119a882f2d29ba2ec0231544eef8c727b13cec4f6156ef264032d116989",
+            "sha256": "38abb1805a66e2ea5c1e0559fedc9ae273ec1743ae58bd2937952b3562611f9b",
             "uid": 999
           }
         ],
         "generation": 1,
         "install_root": "/var/lib/sapper-outposts/inst_0123456789abcdef",
         "installation_id": "inst_0123456789abcdef",
-        "manifest_sha256": "8907af23697a932bdf0de19a80b857ca3fd85ae8077bdaa12c20306e87d8017d",
+        "manifest_sha256": "246e53cfa111062780f969805f1bfc70e370d20acaf3d89776179bea52467c64",
         "persistent": true,
         "service": {
           "active": "active",
@@ -2684,13 +2684,13 @@
         "unit_name": "sapper-outpost-01234567.service",
         "unit_sha256": "ef0ee435fced29288aebc14531a60ca16f4f967416992d0e6f29937d56eb7bb3"
       },
-      "time": "2026-12-16T05:41:09Z",
+      "time": "2026-12-16T08:05:12Z",
       "unit": "sapper-outpost-01234567.service"
     },
     {
       "event": "uninstalled",
       "install_root_absent": true,
-      "time": "2026-12-16T05:41:51Z",
+      "time": "2026-12-16T08:06:00Z",
       "unit_active": "inactive"
     }
   ],
@@ -2709,23 +2709,23 @@
           "observed": "authorized transfer payload\n",
           "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/state/transfer.txt",
           "sha256": "ddf86b425c43fc4cd4db417ad83f78355048e052f8aade4e46b53e4235031aac",
-          "time": "2026-12-16T05:41:09Z"
+          "time": "2026-12-16T08:05:13Z"
         },
         {
           "event": "service_restart_verified",
           "previous_pid": null,
-          "restarted_pid": "2761",
-          "time": "2026-12-16T05:41:29Z"
+          "restarted_pid": "3823",
+          "time": "2026-12-16T08:05:33Z"
         },
         {
           "event": "restart_verified",
           "marker": "first\nafter-restart\n",
-          "time": "2026-12-16T05:41:29Z"
+          "time": "2026-12-16T08:05:33Z"
         },
         {
           "event": "reboot_verified",
           "marker": "first\nafter-restart\nafter-outage\nafter-reboot\n",
-          "time": "2026-12-16T05:41:49Z"
+          "time": "2026-12-16T08:05:57Z"
         }
       ],
       "functional_result": "passed",
@@ -2740,7 +2740,7 @@
           "installation_id": "inst_0123456789abcdef",
           "operation_id": "op_2hop_exec",
           "stdout": "two-hop-ok",
-          "time": "2026-12-16T05:42:08Z"
+          "time": "2026-12-16T08:06:37Z"
         }
       ],
       "functional_result": "passed",
@@ -2752,7 +2752,7 @@
         {
           "event": "uninstalled",
           "install_root_absent": true,
-          "time": "2026-12-16T05:41:51Z",
+          "time": "2026-12-16T08:06:00Z",
           "unit_active": "inactive"
         }
       ],
@@ -2765,13 +2765,13 @@
         {
           "event": "service_restart_verified",
           "previous_pid": null,
-          "restarted_pid": "2761",
-          "time": "2026-12-16T05:41:29Z"
+          "restarted_pid": "3823",
+          "time": "2026-12-16T08:05:33Z"
         },
         {
           "event": "transport_outage_recovered",
           "operation_id": "op_after-outage",
-          "time": "2026-12-16T05:41:35Z"
+          "time": "2026-12-16T08:05:39Z"
         }
       ],
       "functional_result": "passed",
@@ -2783,7 +2783,7 @@
         {
           "event": "reboot_verified",
           "marker": "first\nafter-restart\nafter-outage\nafter-reboot\n",
-          "time": "2026-12-16T05:41:49Z"
+          "time": "2026-12-16T08:05:57Z"
         }
       ],
       "functional_result": "passed",
@@ -2798,7 +2798,7 @@
           "event": "carrier_switch",
           "expected": "native_ssh",
           "observed": "native_ssh",
-          "time": "2026-12-16T05:41:20Z"
+          "time": "2026-12-16T08:05:24Z"
         },
         {
           "config_acked": 2,
@@ -2806,7 +2806,7 @@
           "event": "carrier_switch",
           "expected": "https_application",
           "observed": "https_application",
-          "time": "2026-12-16T05:41:23Z"
+          "time": "2026-12-16T08:05:27Z"
         },
         {
           "config_acked": 3,
@@ -2814,7 +2814,7 @@
           "event": "carrier_switch",
           "expected": "mutual_tls_direct",
           "observed": "mutual_tls_direct",
-          "time": "2026-12-16T05:41:25Z"
+          "time": "2026-12-16T08:05:29Z"
         }
       ],
       "functional_result": "passed",
@@ -2824,11 +2824,11 @@
     {
       "evidence": [
         {
-          "after": 1797399677.719913,
-          "before": 1797399669.611208,
+          "after": 1797408321.6804879,
+          "before": 1797408313.535305,
           "event": "pause_observed",
-          "quiet_before": 1797399669.8114738,
-          "time": "2026-12-16T05:41:18Z"
+          "quiet_before": 1797408313.7835782,
+          "time": "2026-12-16T08:05:22Z"
         }
       ],
       "functional_result": "passed",
@@ -2841,7 +2841,7 @@
       "event": "hop1_ready",
       "installation_id": "inst_1000000000000001",
       "relay_port": 2223,
-      "time": "2026-12-16T05:42:02Z"
+      "time": "2026-12-16T08:06:31Z"
     },
     {
       "downstream_installation_id": "inst_0123456789abcdef",
@@ -2849,7 +2849,7 @@
       "installation_id": "inst_0123456789abcdef",
       "operation_id": "op_2hop_exec",
       "stdout": "two-hop-ok",
-      "time": "2026-12-16T05:42:08Z"
+      "time": "2026-12-16T08:06:37Z"
     }
   ],
   "positive_controls": {

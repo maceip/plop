@@ -19,7 +19,7 @@
         "mtls": 9444,
         "ssh": 2222
       },
-      "time": "2026-12-16T05:41:04Z",
+      "time": "2026-12-16T08:05:07Z",
       "vm": "sapper-outpost-lab"
     },
     {
@@ -27,14 +27,14 @@
         "outpost",
         "enroll",
         "--spec",
-        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/enroll.json"
+        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/enroll.json"
       ],
       "event": "cli",
       "result": {
-        "credential_material": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/core/credentials/inst_0123456789abcdef",
-        "engagement_id": "eng_e23ef4656f85d506",
+        "credential_material": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/core/credentials/inst_0123456789abcdef",
+        "engagement_id": "eng_89f202d9ffa75261",
         "generation": 1,
-        "grant_id": "grant_1d1ebcb4376222ce",
+        "grant_id": "grant_46834eec798accf1",
         "installation_id": "inst_0123456789abcdef",
         "status": "enrolled",
         "transport_order": [
@@ -43,12 +43,12 @@
           "mutual_tls_direct"
         ]
       },
-      "time": "2026-12-16T05:41:04Z"
+      "time": "2026-12-16T08:05:07Z"
     },
     {
       "event": "enrolled",
       "installation_id": "inst_0123456789abcdef",
-      "time": "2026-12-16T05:41:04Z",
+      "time": "2026-12-16T08:05:07Z",
       "transport_order": [
         "native_ssh",
         "https_application",
@@ -77,7 +77,7 @@
           ]
         ]
       },
-      "time": "2026-12-16T05:41:04Z"
+      "time": "2026-12-16T08:05:07Z"
     },
     {
       "command": "sudo systemctl stop sapper-outpost-*.service 2>/dev/null || true",
@@ -85,7 +85,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:04Z"
+      "time": "2026-12-16T08:05:07Z"
     },
     {
       "command": "sudo rm -rf /tmp/sapper-outpost-src /tmp/sapper-wheelhouse /tmp/sapper-outpost-install.json /tmp/sapper-outpost-src-copy /tmp/sapper-outpost-assets /var/tmp/sapper-outpost-assets /var/tmp/sapper-wheelhouse /var/lib/sapper-outposts",
@@ -93,7 +93,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:04Z"
+      "time": "2026-12-16T08:05:07Z"
     },
     {
       "command": "sudo rm -f /etc/systemd/system/sapper-outpost-*.service",
@@ -101,7 +101,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:05Z"
+      "time": "2026-12-16T08:05:07Z"
     },
     {
       "command": "sudo systemctl daemon-reload",
@@ -109,7 +109,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:05Z"
+      "time": "2026-12-16T08:05:08Z"
     },
     {
       "command": "mkdir -p /tmp/sapper-outpost-src",
@@ -117,73 +117,73 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:05Z"
+      "time": "2026-12-16T08:05:08Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_install.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_install.py",
-      "time": "2026-12-16T05:41:05Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_install.py",
+      "time": "2026-12-16T08:05:08Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_jobs.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_jobs.py",
-      "time": "2026-12-16T05:41:05Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_jobs.py",
+      "time": "2026-12-16T08:05:08Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_agent.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_agent.py",
-      "time": "2026-12-16T05:41:05Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_agent.py",
+      "time": "2026-12-16T08:05:08Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_schemas.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_schemas.py",
-      "time": "2026-12-16T05:41:05Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_schemas.py",
+      "time": "2026-12-16T08:05:08Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_ssh.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_ssh.py",
-      "time": "2026-12-16T05:41:05Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_ssh.py",
+      "time": "2026-12-16T08:05:08Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_state.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_state.py",
-      "time": "2026-12-16T05:41:06Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_state.py",
+      "time": "2026-12-16T08:05:09Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_requests.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_requests.py",
-      "time": "2026-12-16T05:41:06Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_requests.py",
+      "time": "2026-12-16T08:05:09Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_recovery.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_recovery.py",
-      "time": "2026-12-16T05:41:06Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_recovery.py",
+      "time": "2026-12-16T08:05:09Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_channel.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_channel.py",
-      "time": "2026-12-16T05:41:06Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_channel.py",
+      "time": "2026-12-16T08:05:09Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_agent_server.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_agent_server.py",
-      "time": "2026-12-16T05:41:06Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_agent_server.py",
+      "time": "2026-12-16T08:05:09Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_transports.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_transports.py",
-      "time": "2026-12-16T05:41:06Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_transports.py",
+      "time": "2026-12-16T08:05:09Z"
     },
     {
       "command": "mkdir -p /var/tmp/sapper-wheelhouse",
@@ -191,49 +191,49 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:06Z"
+      "time": "2026-12-16T08:05:09Z"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/cryptography-51.0.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/cryptography-51.0.1-cp311-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:41:06Z"
+      "time": "2026-12-16T08:05:09Z"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/paramiko-5.1.0-py3-none-any.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/paramiko-5.1.0-py3-none-any.whl",
-      "time": "2026-12-16T05:41:06Z"
+      "time": "2026-12-16T08:05:10Z"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/pynacl-1.6.2-cp38-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/pynacl-1.6.2-cp38-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:41:06Z"
+      "time": "2026-12-16T08:05:10Z"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/invoke-3.0.3-py3-none-any.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/invoke-3.0.3-py3-none-any.whl",
-      "time": "2026-12-16T05:41:07Z"
+      "time": "2026-12-16T08:05:10Z"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/pycparser-3.12-py3-none-any.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/pycparser-3.12-py3-none-any.whl",
-      "time": "2026-12-16T05:41:07Z"
+      "time": "2026-12-16T08:05:10Z"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/bcrypt-5.1.0-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/bcrypt-5.1.0-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:41:07Z"
+      "time": "2026-12-16T08:05:10Z"
     },
     {
       "destination": "/var/tmp/sapper-wheelhouse/cffi-2.1.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
       "event": "copy",
       "source": "/tmp/sapper-wheelhouse-clean/cffi-2.1.1-cp312-cp312-manylinux2014_aarch64.manylinux_2_17_aarch64.whl",
-      "time": "2026-12-16T05:41:07Z"
+      "time": "2026-12-16T08:05:10Z"
     },
     {
       "argv": [
@@ -242,7 +242,7 @@
         "--installation-id",
         "inst_0123456789abcdef",
         "--output",
-        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/install-spec.json",
+        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/install-spec.json",
         "--module-root",
         "/Users/mac/plop/lib",
         "--install-root",
@@ -265,11 +265,11 @@
           "controller-ssh.pub",
           "outpost-ssh.key"
         ],
-        "install_spec": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/install-spec.json",
+        "install_spec": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/install-spec.json",
         "installation_id": "inst_0123456789abcdef",
         "status": "bootstrapped"
       },
-      "time": "2026-12-16T05:41:07Z"
+      "time": "2026-12-16T08:05:10Z"
     },
     {
       "command": "sudo install -d -m 0777 /var/tmp/sapper-outpost-assets",
@@ -277,13 +277,13 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:07Z"
+      "time": "2026-12-16T08:05:10Z"
     },
     {
       "destination": "/var/tmp/sapper-outpost-assets/ca.crt",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/core/credentials/inst_0123456789abcdef/ca.crt",
-      "time": "2026-12-16T05:41:07Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/core/credentials/inst_0123456789abcdef/ca.crt",
+      "time": "2026-12-16T08:05:11Z"
     },
     {
       "command": "sudo install -d -m 0777 /var/tmp/sapper-outpost-assets",
@@ -291,13 +291,13 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:07Z"
+      "time": "2026-12-16T08:05:11Z"
     },
     {
       "destination": "/var/tmp/sapper-outpost-assets/outpost.crt",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/core/credentials/inst_0123456789abcdef/outpost.crt",
-      "time": "2026-12-16T05:41:07Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/core/credentials/inst_0123456789abcdef/outpost.crt",
+      "time": "2026-12-16T08:05:11Z"
     },
     {
       "command": "sudo install -d -m 0777 /var/tmp/sapper-outpost-assets",
@@ -305,13 +305,13 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:07Z"
+      "time": "2026-12-16T08:05:11Z"
     },
     {
       "destination": "/var/tmp/sapper-outpost-assets/outpost.crt.key",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/core/credentials/inst_0123456789abcdef/outpost.crt.key",
-      "time": "2026-12-16T05:41:08Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/core/credentials/inst_0123456789abcdef/outpost.crt.key",
+      "time": "2026-12-16T08:05:11Z"
     },
     {
       "command": "sudo install -d -m 0777 /var/tmp/sapper-outpost-assets",
@@ -319,13 +319,13 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:08Z"
+      "time": "2026-12-16T08:05:11Z"
     },
     {
       "destination": "/var/tmp/sapper-outpost-assets/controller-ssh.pub",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/core/credentials/inst_0123456789abcdef/controller-ssh.pub",
-      "time": "2026-12-16T05:41:08Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/core/credentials/inst_0123456789abcdef/controller-ssh.pub",
+      "time": "2026-12-16T08:05:11Z"
     },
     {
       "command": "sudo install -d -m 0777 /var/tmp/sapper-outpost-assets",
@@ -333,46 +333,46 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:08Z"
+      "time": "2026-12-16T08:05:11Z"
     },
     {
       "destination": "/var/tmp/sapper-outpost-assets/outpost-ssh.key",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/core/credentials/inst_0123456789abcdef/outpost-ssh.key",
-      "time": "2026-12-16T05:41:08Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/core/credentials/inst_0123456789abcdef/outpost-ssh.key",
+      "time": "2026-12-16T08:05:12Z"
     },
     {
       "destination": "/tmp/sapper-outpost-install.json",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/install-spec.json",
-      "time": "2026-12-16T05:41:08Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/install-spec.json",
+      "time": "2026-12-16T08:05:12Z"
     },
     {
       "command": "sudo /usr/bin/python3 /tmp/sapper-outpost-src/runtime_install.py --install-spec /tmp/sapper-outpost-install.json --apply",
       "event": "ssh",
       "rc": 0,
       "stderr": "",
-      "stdout": "t-info/METADATA\", \"sha256\": \"143914f93191bef3bff7ba953dea6a38fb05f7f9e38e2a2e6ae31bd14ba81709\", \"uid\": 0}, {\"bytes\": 149, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/WHEEL\", \"sha256\": \"167cfb13a2a88dcbd7187c5d73c40a915db916323abee282c608c6e365c7a89e\", \"uid\": 0}, {\"bytes\": 13, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/top_level.txt\", \"sha256\": \"c1f744388fc6d912339b3b0cca1a6a3f5ec7521e8972a8bdf6da3d6872c4b25a\", \"uid\": 0}, {\"bytes\": 3125, \"gid\": 0, \"mode\": \"0664\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/RECORD\", \"sha256\": \"59fefe40020914df72a60c2923f0a957c7bf598f3e7f82cd56573ba7fb2a9018\", \"uid\": 0}, {\"bytes\": 9694, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/licenses/LICENSE\", \"sha256\": \"d3174ad63e721d4c9dccb8ad4320848992d314369bc46319720b5802c9153fe9\", \"uid\": 0}, {\"bytes\": 823, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/licenses/licenses/LICENSE.libsodium.txt\", \"sha256\": \"508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683\", \"uid\": 0}, {\"bytes\": 1850, \"gid\": 988, \"mode\": \"0640\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/registration.json\", \"sha256\": \"f0da4119a882f2d29ba2ec0231544eef8c727b13cec4f6156ef264032d116989\", \"uid\": 999}], \"generation\": 1, \"install_root\": \"/var/lib/sapper-outposts/inst_0123456789abcdef\", \"installation_id\": \"inst_0123456789abcdef\", \"manifest_sha256\": \"8907af23697a932bdf0de19a80b857ca3fd85ae8077bdaa12c20306e87d8017d\", \"persistent\": true, \"service\": {\"active\": \"active\", \"enabled\": \"enabled\"}, \"status\": \"installed\", \"unit\": \"/etc/systemd/system/sapper-outpost-01234567.service\", \"unit_name\": \"sapper-outpost-01234567.service\", \"unit_sha256\": \"ef0ee435fced29288aebc14531a60ca16f4f967416992d0e6f29937d56eb7bb3\"}\n",
-      "time": "2026-12-16T05:41:09Z"
+      "stdout": "t-info/METADATA\", \"sha256\": \"143914f93191bef3bff7ba953dea6a38fb05f7f9e38e2a2e6ae31bd14ba81709\", \"uid\": 0}, {\"bytes\": 149, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/WHEEL\", \"sha256\": \"167cfb13a2a88dcbd7187c5d73c40a915db916323abee282c608c6e365c7a89e\", \"uid\": 0}, {\"bytes\": 13, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/top_level.txt\", \"sha256\": \"c1f744388fc6d912339b3b0cca1a6a3f5ec7521e8972a8bdf6da3d6872c4b25a\", \"uid\": 0}, {\"bytes\": 3125, \"gid\": 0, \"mode\": \"0664\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/RECORD\", \"sha256\": \"59fefe40020914df72a60c2923f0a957c7bf598f3e7f82cd56573ba7fb2a9018\", \"uid\": 0}, {\"bytes\": 9694, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/licenses/LICENSE\", \"sha256\": \"d3174ad63e721d4c9dccb8ad4320848992d314369bc46319720b5802c9153fe9\", \"uid\": 0}, {\"bytes\": 823, \"gid\": 0, \"mode\": \"0644\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/licenses/licenses/LICENSE.libsodium.txt\", \"sha256\": \"508a76d186356c0dd807a670ef510964f8724557024796a2c426c6c0e19ab683\", \"uid\": 0}, {\"bytes\": 1850, \"gid\": 988, \"mode\": \"0640\", \"path\": \"/var/lib/sapper-outposts/inst_0123456789abcdef/registration.json\", \"sha256\": \"38abb1805a66e2ea5c1e0559fedc9ae273ec1743ae58bd2937952b3562611f9b\", \"uid\": 999}], \"generation\": 1, \"install_root\": \"/var/lib/sapper-outposts/inst_0123456789abcdef\", \"installation_id\": \"inst_0123456789abcdef\", \"manifest_sha256\": \"246e53cfa111062780f969805f1bfc70e370d20acaf3d89776179bea52467c64\", \"persistent\": true, \"service\": {\"active\": \"active\", \"enabled\": \"enabled\"}, \"status\": \"installed\", \"unit\": \"/etc/systemd/system/sapper-outpost-01234567.service\", \"unit_name\": \"sapper-outpost-01234567.service\", \"unit_sha256\": \"ef0ee435fced29288aebc14531a60ca16f4f967416992d0e6f29937d56eb7bb3\"}\n",
+      "time": "2026-12-16T08:05:12Z"
     },
     {
       "event": "installed",
       "result": {
         "artifacts": [
           {
-            "bytes": 25102,
+            "bytes": 26328,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_agent.py",
-            "sha256": "18d8cc4e979ad2fa9df49bde17d7a1cbdb1f3585ad0e564ce4ccc78f4df186f7",
+            "sha256": "9f5b1fb0f994b2f2a04e3ce305eb24d92add00f08a02c945aa651f5582e3bf6a",
             "uid": 0
           },
           {
-            "bytes": 10064,
+            "bytes": 12142,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_agent_server.py",
-            "sha256": "d7bb64de95e97f0e467ab01270ed966d7206fb25e53f2edd721f1f65c423105c",
+            "sha256": "8401c41f1ff38ec143deeed1089d8eca146a99a8a8c720d23154e1a5e4692cb9",
             "uid": 0
           },
           {
@@ -392,11 +392,11 @@
             "uid": 0
           },
           {
-            "bytes": 41218,
+            "bytes": 41495,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_requests.py",
-            "sha256": "792b579562a8bb55c5b961220b6fbf08fbf5a6d96129dcb1be7c16bf00195ca9",
+            "sha256": "486027c0f99090fdceff9ac92e0a2439794f648b6c818b0ef750d7a4f0637e21",
             "uid": 0
           },
           {
@@ -408,11 +408,11 @@
             "uid": 0
           },
           {
-            "bytes": 97822,
+            "bytes": 98469,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_state.py",
-            "sha256": "062ac913354fdc0503831eaa89dd0c397bea9881463968bc42e5b5cd8f75ca26",
+            "sha256": "f5171ec80a3e9757ef514afac8ac553936c9b104b9c74a1956dec2b1e2551634",
             "uid": 0
           },
           {
@@ -432,11 +432,11 @@
             "uid": 0
           },
           {
-            "bytes": 31521,
+            "bytes": 39920,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_install.py",
-            "sha256": "0baada6a86b8faeb658e3e2533b13a752a6deb9fa0251b7df6b5e4ef9e9fedef",
+            "sha256": "fa12f5930f8961e24dacce8bb46a705369b691e3a1ed7d61b374e0e06ab6b3bf",
             "uid": 0
           },
           {
@@ -452,7 +452,7 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/ca.crt",
-            "sha256": "e95121b0d775e6c1f7e8ff2c64579ca3821df556b0920b4444c32787c872975c",
+            "sha256": "c4282520241d1dd75f445e079018bf5d579b72df1bb37e876488c2fdea772742",
             "uid": 999
           },
           {
@@ -460,7 +460,7 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/outpost.crt",
-            "sha256": "034a846d34682f6acbe47ec4e04080a14b750317bc6ab44ca06b6580d9ecc510",
+            "sha256": "fb3fd8be91ee10a83497ec1379f1e2e9fda5e1cac8f476bf09ca9468e8253990",
             "uid": 999
           },
           {
@@ -468,7 +468,7 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/outpost.crt.key",
-            "sha256": "60055f6f1f4bf012c41697bd79b324d5d4a93089e3a2d05fb2ed6cc787bd81dd",
+            "sha256": "db432909675c2d0dbbb2f441e3288c99438b7edc65af120689d6ba72afd2653b",
             "uid": 999
           },
           {
@@ -476,15 +476,15 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/controller-ssh.pub",
-            "sha256": "23521cbdd119fc81ee02d4660ee6241c7025430b2596297905902f6e45993661",
+            "sha256": "2552425d87994ef01bb121ae580c4b745ab0936d1adc451dd5eb28b48a9059bc",
             "uid": 999
           },
           {
-            "bytes": 1679,
+            "bytes": 1675,
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/outpost-ssh.key",
-            "sha256": "e19589f26ee043f144a5a11a4f28346687c93cfea9c23dde51809d5247bedd86",
+            "sha256": "2046bca495b04701215a6e998b634ad205ecb52bc25fdb951aec5882eca91019",
             "uid": 999
           },
           {
@@ -3020,14 +3020,14 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/registration.json",
-            "sha256": "f0da4119a882f2d29ba2ec0231544eef8c727b13cec4f6156ef264032d116989",
+            "sha256": "38abb1805a66e2ea5c1e0559fedc9ae273ec1743ae58bd2937952b3562611f9b",
             "uid": 999
           }
         ],
         "generation": 1,
         "install_root": "/var/lib/sapper-outposts/inst_0123456789abcdef",
         "installation_id": "inst_0123456789abcdef",
-        "manifest_sha256": "8907af23697a932bdf0de19a80b857ca3fd85ae8077bdaa12c20306e87d8017d",
+        "manifest_sha256": "246e53cfa111062780f969805f1bfc70e370d20acaf3d89776179bea52467c64",
         "persistent": true,
         "service": {
           "active": "active",
@@ -3038,7 +3038,7 @@
         "unit_name": "sapper-outpost-01234567.service",
         "unit_sha256": "ef0ee435fced29288aebc14531a60ca16f4f967416992d0e6f29937d56eb7bb3"
       },
-      "time": "2026-12-16T05:41:09Z",
+      "time": "2026-12-16T08:05:12Z",
       "unit": "sapper-outpost-01234567.service"
     },
     {
@@ -3047,7 +3047,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "active\n",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "command": "systemctl is-enabled sapper-outpost-01234567.service",
@@ -3055,22 +3055,22 @@
       "rc": 0,
       "stderr": "",
       "stdout": "enabled\n",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "command": "systemctl show -p MainPID --value sapper-outpost-01234567.service",
       "event": "ssh",
       "rc": 0,
       "stderr": "",
-      "stdout": "2610\n",
-      "time": "2026-12-16T05:41:09Z"
+      "stdout": "3644\n",
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "active": "active",
       "enabled": "enabled",
       "event": "service",
-      "main_pid": "2610",
-      "time": "2026-12-16T05:41:09Z"
+      "main_pid": "3644",
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "argv": [
@@ -3079,7 +3079,7 @@
         "--installation-id",
         "inst_0123456789abcdef",
         "--request",
-        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/first.json",
+        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/first.json",
         "--operation-id",
         "op_first"
       ],
@@ -3089,13 +3089,13 @@
         "operation_id": "op_first",
         "status": "queued"
       },
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "event": "enqueued",
       "key": "first",
       "operation_id": "op_first",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3103,12 +3103,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "event": "result",
@@ -3124,12 +3124,12 @@
         "operation_id": "op_first",
         "protocol": "sapper-c2/1",
         "request_digest": "e138ab3d50b685fcaf4294f9f6bf396fac36f3b5b5c0c9479a0bb4b8f0266f96",
-        "result_ref": "obs_fdf4f029d246678b8fd5ea6d",
+        "result_ref": "obs_1f1ff357632a8f6a527365bd",
         "stderr_base64": "",
         "stdout_base64": "",
         "type": "RESULT"
       },
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "argv": [
@@ -3138,7 +3138,7 @@
         "--installation-id",
         "inst_0123456789abcdef",
         "--request",
-        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/transfer.json",
+        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/transfer.json",
         "--operation-id",
         "op_transfer"
       ],
@@ -3148,13 +3148,13 @@
         "operation_id": "op_transfer",
         "status": "queued"
       },
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "event": "enqueued",
       "key": "transfer",
       "operation_id": "op_transfer",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3162,12 +3162,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "event": "result",
@@ -3181,11 +3181,11 @@
         "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/state/transfer.txt",
         "protocol": "sapper-c2/1",
         "request_digest": "bf8cc0feada191fb791df7639e762219d312662ab76eb93fa1aa885295b73edf",
-        "result_ref": "obs_3c86463e65b8869c795eaa13",
+        "result_ref": "obs_71f5bdea0d0ddee7a1c8c659",
         "sha256": "ddf86b425c43fc4cd4db417ad83f78355048e052f8aade4e46b53e4235031aac",
         "type": "RESULT"
       },
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "command": "sudo cat /var/lib/sapper-outposts/inst_0123456789abcdef/state/transfer.txt",
@@ -3193,14 +3193,14 @@
       "rc": 0,
       "stderr": "",
       "stdout": "authorized transfer payload\n",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "event": "transfer_verified",
       "observed": "authorized transfer payload\n",
       "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/state/transfer.txt",
       "sha256": "ddf86b425c43fc4cd4db417ad83f78355048e052f8aade4e46b53e4235031aac",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "argv": [
@@ -3214,14 +3214,14 @@
       "event": "cli",
       "result": {
         "broker": {
-          "next_wake": 1797399677.671275,
+          "next_wake": 1797408321.6200151,
           "type": "PAUSE_ACK"
         },
         "installation_id": "inst_0123456789abcdef",
-        "next_wake": 1797399677.671275,
+        "next_wake": 1797408321.6200151,
         "status": "pause_recorded"
       },
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3229,19 +3229,19 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:09Z"
+      "time": "2026-12-16T08:05:13Z"
     },
     {
-      "after": 1797399677.719913,
-      "before": 1797399669.611208,
+      "after": 1797408321.6804879,
+      "before": 1797408313.535305,
       "event": "pause_observed",
-      "quiet_before": 1797399669.8114738,
-      "time": "2026-12-16T05:41:18Z"
+      "quiet_before": 1797408313.7835782,
+      "time": "2026-12-16T08:05:22Z"
     },
     {
       "argv": [
@@ -3266,7 +3266,7 @@
         ],
         "type": "TRANSPORT_SET"
       },
-      "time": "2026-12-16T05:41:18Z"
+      "time": "2026-12-16T08:05:22Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3274,12 +3274,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:18Z"
+      "time": "2026-12-16T08:05:22Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:18Z"
+      "time": "2026-12-16T08:05:22Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3287,12 +3287,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:20Z"
+      "time": "2026-12-16T08:05:24Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:20Z"
+      "time": "2026-12-16T08:05:24Z"
     },
     {
       "config_acked": 1,
@@ -3300,7 +3300,7 @@
       "event": "carrier_switch",
       "expected": "native_ssh",
       "observed": "native_ssh",
-      "time": "2026-12-16T05:41:20Z"
+      "time": "2026-12-16T08:05:24Z"
     },
     {
       "argv": [
@@ -3325,7 +3325,7 @@
         ],
         "type": "TRANSPORT_SET"
       },
-      "time": "2026-12-16T05:41:20Z"
+      "time": "2026-12-16T08:05:24Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3333,12 +3333,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:21Z"
+      "time": "2026-12-16T08:05:25Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:21Z"
+      "time": "2026-12-16T08:05:25Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3346,12 +3346,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:23Z"
+      "time": "2026-12-16T08:05:27Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:23Z"
+      "time": "2026-12-16T08:05:27Z"
     },
     {
       "config_acked": 2,
@@ -3359,7 +3359,7 @@
       "event": "carrier_switch",
       "expected": "https_application",
       "observed": "https_application",
-      "time": "2026-12-16T05:41:23Z"
+      "time": "2026-12-16T08:05:27Z"
     },
     {
       "argv": [
@@ -3384,7 +3384,7 @@
         ],
         "type": "TRANSPORT_SET"
       },
-      "time": "2026-12-16T05:41:23Z"
+      "time": "2026-12-16T08:05:27Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3392,12 +3392,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:23Z"
+      "time": "2026-12-16T08:05:27Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:23Z"
+      "time": "2026-12-16T08:05:27Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3405,12 +3405,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:25Z"
+      "time": "2026-12-16T08:05:29Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:25Z"
+      "time": "2026-12-16T08:05:29Z"
     },
     {
       "config_acked": 3,
@@ -3418,7 +3418,7 @@
       "event": "carrier_switch",
       "expected": "mutual_tls_direct",
       "observed": "mutual_tls_direct",
-      "time": "2026-12-16T05:41:25Z"
+      "time": "2026-12-16T08:05:29Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGKILL sapper-outpost-01234567.service",
@@ -3426,7 +3426,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:25Z"
+      "time": "2026-12-16T08:05:30Z"
     },
     {
       "command": "systemctl is-active sapper-outpost-01234567.service",
@@ -3434,7 +3434,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "active\n",
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "command": "systemctl is-enabled sapper-outpost-01234567.service",
@@ -3442,28 +3442,28 @@
       "rc": 0,
       "stderr": "",
       "stdout": "enabled\n",
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "command": "systemctl show -p MainPID --value sapper-outpost-01234567.service",
       "event": "ssh",
       "rc": 0,
       "stderr": "",
-      "stdout": "2761\n",
-      "time": "2026-12-16T05:41:29Z"
+      "stdout": "3823\n",
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "active": "active",
       "enabled": "enabled",
       "event": "service",
-      "main_pid": "2761",
-      "time": "2026-12-16T05:41:29Z"
+      "main_pid": "3823",
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "event": "service_restart_verified",
       "previous_pid": null,
-      "restarted_pid": "2761",
-      "time": "2026-12-16T05:41:29Z"
+      "restarted_pid": "3823",
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3471,12 +3471,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "argv": [
@@ -3485,7 +3485,7 @@
         "--installation-id",
         "inst_0123456789abcdef",
         "--request",
-        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/after-restart.json",
+        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/after-restart.json",
         "--operation-id",
         "op_after-restart"
       ],
@@ -3495,13 +3495,13 @@
         "operation_id": "op_after-restart",
         "status": "queued"
       },
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "event": "enqueued",
       "key": "after-restart",
       "operation_id": "op_after-restart",
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3509,12 +3509,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "event": "result",
@@ -3530,12 +3530,12 @@
         "operation_id": "op_after-restart",
         "protocol": "sapper-c2/1",
         "request_digest": "de1d1bc70620e3a4b7659ff199799f0aade5c3a4ec16c97e382fe4a07f6c167f",
-        "result_ref": "obs_1d6387fd18f448e959b8fe6e",
+        "result_ref": "obs_cb459dc786594f47350d8078",
         "stderr_base64": "",
         "stdout_base64": "",
         "type": "RESULT"
       },
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "command": "sudo cat /var/lib/sapper-outposts/inst_0123456789abcdef/state/exec-count",
@@ -3543,12 +3543,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "first\nafter-restart\n",
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "event": "restart_verified",
       "marker": "first\nafter-restart\n",
-      "time": "2026-12-16T05:41:29Z"
+      "time": "2026-12-16T08:05:33Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3556,12 +3556,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:30Z"
+      "time": "2026-12-16T08:05:34Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:30Z"
+      "time": "2026-12-16T08:05:34Z"
     },
     {
       "event": "broker_started",
@@ -3585,7 +3585,7 @@
           ]
         ]
       },
-      "time": "2026-12-16T05:41:32Z"
+      "time": "2026-12-16T08:05:36Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3593,12 +3593,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:32Z"
+      "time": "2026-12-16T08:05:36Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:32Z"
+      "time": "2026-12-16T08:05:36Z"
     },
     {
       "argv": [
@@ -3607,7 +3607,7 @@
         "--installation-id",
         "inst_0123456789abcdef",
         "--request",
-        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/after-outage.json",
+        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/after-outage.json",
         "--operation-id",
         "op_after-outage"
       ],
@@ -3617,13 +3617,13 @@
         "operation_id": "op_after-outage",
         "status": "queued"
       },
-      "time": "2026-12-16T05:41:34Z"
+      "time": "2026-12-16T08:05:38Z"
     },
     {
       "event": "enqueued",
       "key": "after-outage",
       "operation_id": "op_after-outage",
-      "time": "2026-12-16T05:41:34Z"
+      "time": "2026-12-16T08:05:38Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3631,12 +3631,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:34Z"
+      "time": "2026-12-16T08:05:38Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:34Z"
+      "time": "2026-12-16T08:05:38Z"
     },
     {
       "event": "result",
@@ -3652,21 +3652,21 @@
         "operation_id": "op_after-outage",
         "protocol": "sapper-c2/1",
         "request_digest": "b5ce1c11dcaa25dcee8d829d32e9de3b38c549d92ebde70974c751039b390877",
-        "result_ref": "obs_8f69e5a7df4000317dbe229d",
+        "result_ref": "obs_9673801accf59eaf01c34c87",
         "stderr_base64": "",
         "stdout_base64": "",
         "type": "RESULT"
       },
-      "time": "2026-12-16T05:41:35Z"
+      "time": "2026-12-16T08:05:39Z"
     },
     {
       "event": "transport_outage_recovered",
       "operation_id": "op_after-outage",
-      "time": "2026-12-16T05:41:35Z"
+      "time": "2026-12-16T08:05:39Z"
     },
     {
       "event": "reboot_start",
-      "time": "2026-12-16T05:41:35Z"
+      "time": "2026-12-16T08:05:39Z"
     },
     {
       "command": "systemctl is-active sapper-outpost-01234567.service",
@@ -3674,7 +3674,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "active\n",
-      "time": "2026-12-16T05:41:46Z"
+      "time": "2026-12-16T08:05:54Z"
     },
     {
       "command": "systemctl is-active sapper-outpost-01234567.service",
@@ -3682,7 +3682,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "active\n",
-      "time": "2026-12-16T05:41:46Z"
+      "time": "2026-12-16T08:05:54Z"
     },
     {
       "command": "systemctl is-enabled sapper-outpost-01234567.service",
@@ -3690,7 +3690,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "enabled\n",
-      "time": "2026-12-16T05:41:46Z"
+      "time": "2026-12-16T08:05:54Z"
     },
     {
       "command": "systemctl show -p MainPID --value sapper-outpost-01234567.service",
@@ -3698,14 +3698,14 @@
       "rc": 0,
       "stderr": "",
       "stdout": "652\n",
-      "time": "2026-12-16T05:41:46Z"
+      "time": "2026-12-16T08:05:55Z"
     },
     {
       "active": "active",
       "enabled": "enabled",
       "event": "service",
       "main_pid": "652",
-      "time": "2026-12-16T05:41:46Z"
+      "time": "2026-12-16T08:05:55Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3713,12 +3713,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:47Z"
+      "time": "2026-12-16T08:05:55Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:47Z"
+      "time": "2026-12-16T08:05:55Z"
     },
     {
       "argv": [
@@ -3727,7 +3727,7 @@
         "--installation-id",
         "inst_0123456789abcdef",
         "--request",
-        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/after-reboot.json",
+        "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/after-reboot.json",
         "--operation-id",
         "op_after-reboot"
       ],
@@ -3737,13 +3737,13 @@
         "operation_id": "op_after-reboot",
         "status": "queued"
       },
-      "time": "2026-12-16T05:41:49Z"
+      "time": "2026-12-16T08:05:57Z"
     },
     {
       "event": "enqueued",
       "key": "after-reboot",
       "operation_id": "op_after-reboot",
-      "time": "2026-12-16T05:41:49Z"
+      "time": "2026-12-16T08:05:57Z"
     },
     {
       "command": "sudo systemctl kill --signal=SIGUSR1 sapper-outpost-01234567.service",
@@ -3751,12 +3751,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:49Z"
+      "time": "2026-12-16T08:05:57Z"
     },
     {
       "event": "signal",
       "signal": "USR1",
-      "time": "2026-12-16T05:41:49Z"
+      "time": "2026-12-16T08:05:57Z"
     },
     {
       "event": "result",
@@ -3766,18 +3766,18 @@
       "result": {
         "bounded_terminated": false,
         "cancel_requested": false,
-        "duration_seconds": 0.0,
+        "duration_seconds": 0.001,
         "exit_code": 0,
         "ok": true,
         "operation_id": "op_after-reboot",
         "protocol": "sapper-c2/1",
         "request_digest": "6677985a982464316f8c2613f039da842644771a42861159c24ada239c4089bd",
-        "result_ref": "obs_c64e51235e94cc4918cea4ec",
+        "result_ref": "obs_8d187ab852a43f845be682df",
         "stderr_base64": "",
         "stdout_base64": "",
         "type": "RESULT"
       },
-      "time": "2026-12-16T05:41:49Z"
+      "time": "2026-12-16T08:05:57Z"
     },
     {
       "command": "sudo cat /var/lib/sapper-outposts/inst_0123456789abcdef/state/exec-count",
@@ -3785,12 +3785,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "first\nafter-restart\nafter-outage\nafter-reboot\n",
-      "time": "2026-12-16T05:41:49Z"
+      "time": "2026-12-16T08:05:57Z"
     },
     {
       "event": "reboot_verified",
       "marker": "first\nafter-restart\nafter-outage\nafter-reboot\n",
-      "time": "2026-12-16T05:41:49Z"
+      "time": "2026-12-16T08:05:57Z"
     },
     {
       "command": "sudo rm -rf /tmp/sapper-outpost-src /tmp/sapper-outpost-install.json",
@@ -3798,7 +3798,7 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:49Z"
+      "time": "2026-12-16T08:05:58Z"
     },
     {
       "command": "mkdir -p /tmp/sapper-outpost-src",
@@ -3806,87 +3806,87 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:49Z"
+      "time": "2026-12-16T08:05:58Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_install.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_install.py",
-      "time": "2026-12-16T05:41:50Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_install.py",
+      "time": "2026-12-16T08:05:58Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_jobs.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_jobs.py",
-      "time": "2026-12-16T05:41:50Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_jobs.py",
+      "time": "2026-12-16T08:05:58Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_agent.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_agent.py",
-      "time": "2026-12-16T05:41:50Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_agent.py",
+      "time": "2026-12-16T08:05:58Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_schemas.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_schemas.py",
-      "time": "2026-12-16T05:41:50Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_schemas.py",
+      "time": "2026-12-16T08:05:58Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_ssh.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_ssh.py",
-      "time": "2026-12-16T05:41:50Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_ssh.py",
+      "time": "2026-12-16T08:05:58Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_state.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_state.py",
-      "time": "2026-12-16T05:41:50Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_state.py",
+      "time": "2026-12-16T08:05:58Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_requests.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_requests.py",
-      "time": "2026-12-16T05:41:50Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_requests.py",
+      "time": "2026-12-16T08:05:58Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_recovery.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_recovery.py",
-      "time": "2026-12-16T05:41:50Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_recovery.py",
+      "time": "2026-12-16T08:05:59Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_channel.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_channel.py",
-      "time": "2026-12-16T05:41:50Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_channel.py",
+      "time": "2026-12-16T08:05:59Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_agent_server.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_agent_server.py",
-      "time": "2026-12-16T05:41:51Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_agent_server.py",
+      "time": "2026-12-16T08:05:59Z"
     },
     {
       "destination": "/tmp/sapper-outpost-src/runtime_transports.py",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/module-src/runtime_transports.py",
-      "time": "2026-12-16T05:41:51Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/module-src/runtime_transports.py",
+      "time": "2026-12-16T08:05:59Z"
     },
     {
       "destination": "/tmp/sapper-outpost-install.json",
       "event": "copy",
-      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-cl9osyxs/install-spec.json",
-      "time": "2026-12-16T05:41:51Z"
+      "source": "/var/folders/8j/5mwkcdz55xbcg1pg_54tlcf00000gn/T/sapper-vm-lab-i7um26zl/install-spec.json",
+      "time": "2026-12-16T08:05:59Z"
     },
     {
       "command": "sudo /usr/bin/python3 /tmp/sapper-outpost-src/runtime_install.py --install-spec /tmp/sapper-outpost-install.json --uninstall",
       "event": "ssh",
       "rc": 0,
-      "stderr": "",
+      "stderr": "Removed \"/etc/systemd/system/multi-user.target.wants/sapper-outpost-01234567.service\".\n",
       "stdout": "ef/vendor/nacl/bindings/crypto_kx.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/bindings/crypto_pwhash.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/bindings/crypto_scalarmult.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/bindings/crypto_secretbox.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/bindings/crypto_secretstream.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/bindings/crypto_shorthash.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/bindings/crypto_sign.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/bindings/randombytes.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/bindings/sodium_core.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/bindings/utils.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/pwhash/__init__.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/pwhash/_argon2.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/pwhash/argon2i.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/pwhash/argon2id.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/nacl/pwhash/scrypt.py\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/METADATA\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/WHEEL\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/top_level.txt\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/RECORD\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/licenses/LICENSE\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/vendor/pynacl-1.6.2.dist-info/licenses/licenses/LICENSE.libsodium.txt\", \"/var/lib/sapper-outposts/inst_0123456789abcdef/registration.json\", \"/etc/systemd/system/sapper-outpost-01234567.service\"], \"residual\": [], \"residual_required\": false, \"status\": \"uninstalled\"}\n",
-      "time": "2026-12-16T05:41:51Z"
+      "time": "2026-12-16T08:05:59Z"
     },
     {
       "command": "systemctl is-active sapper-outpost-01234567.service",
@@ -3894,7 +3894,7 @@
       "rc": 4,
       "stderr": "",
       "stdout": "inactive\n",
-      "time": "2026-12-16T05:41:51Z"
+      "time": "2026-12-16T08:06:00Z"
     },
     {
       "command": "sudo test ! -e /var/lib/sapper-outposts/inst_0123456789abcdef",
@@ -3902,12 +3902,12 @@
       "rc": 0,
       "stderr": "",
       "stdout": "",
-      "time": "2026-12-16T05:41:51Z"
+      "time": "2026-12-16T08:06:00Z"
     },
     {
       "event": "uninstalled",
       "install_root_absent": true,
-      "time": "2026-12-16T05:41:51Z",
+      "time": "2026-12-16T08:06:00Z",
       "unit_active": "inactive"
     }
   ],

@@ -1540,6 +1540,17 @@ class RuntimeState:
             if cursor.rowcount != 1:
                 raise AuthorizationError("unknown or already revoked installation")
 
+    def close_engagement(self, engagement_id: str, *, now: float | None = None) -> None:
+        """Freeze an engagement so new work is refused, without deleting state."""
+        with self._transaction() as conn:
+            cursor = conn.execute(
+                "UPDATE engagements SET status='closed', updated_at=? "
+                "WHERE id=? AND status='active'", (_now(now), engagement_id))
+            if cursor.rowcount == 0 and conn.execute(
+                    "SELECT 1 FROM engagements WHERE id=?", (engagement_id,)
+            ).fetchone() is None:
+                raise AuthorizationError(f"unknown engagement {engagement_id!r}")
+
     def installation_engagement(self, installation_id: str) -> str:
         """The engagement an installation belongs to (its authorization scope)."""
         with self._connect() as conn:

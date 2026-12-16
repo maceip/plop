@@ -381,3 +381,63 @@ class ExpansionTests(unittest.TestCase):
             "--from-installation", "inst_bbbbbbbbbbbbbbbb"])
         with self.assertRaises(runtime_cli.CliError):
             runtime_cli.cmd_expand(args)
+
+
+class WorkerPathTests(unittest.TestCase):
+    """The worker prompt must state the operational path only when bound."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / "c1" / ".sapper"
+        self.root.mkdir(parents=True)
+        self.store = sapper.Store(self.root)
+        self.store.init("t", "g")
+
+    def test_unbound_worker_is_not_told_about_the_runtime(self):
+        prompt = sapper._agents_system_prompt(self.store)
+        self.assertNotIn("TARGET TRAFFIC GOES THROUGH THE RUNTIME", prompt)
+
+    def test_bound_worker_is_told_exactly_where_target_traffic_goes(self):
+        import arena
+        arena.authorize_engagement(self.root, "c1", ["127.0.0.1:9"],
+                                   allow_private=True)
+        prompt = sapper._agents_system_prompt(self.store)
+        self.assertIn("TARGET TRAFFIC GOES THROUGH THE RUNTIME", prompt)
+        self.assertIn("sapper stealth probe", prompt)
+        self.assertIn("sapper stealth budget", prompt)
+
+
+class BudgetEnforcementTests(unittest.TestCase):
+    """Declared budget classes must actually be charged."""
+
+    def setUp(self):
+        import tempfile
+        from runtime_state import RuntimeState
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.state = RuntimeState(Path(self.tmp.name) / "state").open()
+        self.engagement = self.state.create_engagement(
+            {"allow_private": True}, {"t": "budget"},
+            engagement_id="eng_0123456789abcdef")
+        self.grant = self.state.create_grant(
+            self.engagement, addresses=["127.0.0.1:9"],
+            actions=["http.request", "tcp.connect"],
+            transport_profiles=["https_application"],
+            grant_id="grant_0123456789abcdef")
+
+    def test_auth_errors_are_charged_and_capped(self):
+        for _ in range(3):
+            self.state.consume_budget(self.grant, "authentication_errors", 1)
+        from runtime_state import BudgetExhausted
+        with self.assertRaises(BudgetExhausted):
+            self.state.consume_budget(self.grant, "authentication_errors", 1)
+        self.assertEqual(
+            self.state.budget_remaining(self.grant, "authentication_errors"), 0)
+
+    def test_measured_bytes_are_chargeable_as_a_real_class(self):
+        self.state.consume_budget(self.grant, "transfer_bytes", 2048)
+        summary = self.state.budget_summary(self.grant)
+        self.assertEqual(summary["transfer_bytes"]["used"], 2048)
+        self.assertEqual(summary["target_process_creations"]["used"], 0)

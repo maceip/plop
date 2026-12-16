@@ -1894,8 +1894,19 @@ def _form_auth(path, argv: list[str]) -> dict:
         body=payload, request_key=f"auth:{known.username}:{known.path}")
     evidence = result.get("evidence") or {}
     status = evidence.get("status") or 0
-    failure = status >= 400
+    body = (evidence.get("body_prefix") or "").lower()
+    lockout = any(phrase in body for phrase in ("locked", "too many", "rate limit"))
+    failure = status >= 400 or lockout
+    if failure:
+        # Authentication failures are their own budget class; charging them is
+        # what makes "3 failed attempts per account" a real limit.
+        try:
+            path.state.consume_budget(path.grant_id, "authentication_errors", 1)
+        except Exception as exc:
+            raise FGError(
+                f"authentication-error budget exhausted for this engagement: {exc}")
     return {"authenticated": not failure, "status": status,
+            "lockout_or_rate_limit": lockout,
             "operation_id": result.get("operation_id"),
             "note": "one explicit account; no password spray"}
 
@@ -3150,6 +3161,19 @@ def cmd_dispatch(args) -> int:
         )
 
 
+def _runtime_rules():
+    """The operational path, stated to the model only when a binding exists."""
+    return (
+        "TARGET TRAFFIC GOES THROUGH THE RUNTIME. This challenge is bound to a "
+        "durable engagement; use `sapper stealth probe --challenge <code> <url>`, "
+        "`sapper stealth ports --challenge <code> --port <n>`, and "
+        "`sapper stealth auth ...` for target requests. Each is a recorded "
+        "operation with shared budgets; raw curl/Python is for local files only. "
+        "Check `sapper stealth budget --challenge <code>` and stop when a class "
+        "is exhausted.\n\n",
+    )
+
+
 def _agents_system_prompt(store: Store) -> str:
     cwd = Path.cwd()
     return (
@@ -3166,7 +3190,8 @@ def _agents_system_prompt(store: Store) -> str:
         "  sapper kb search \"<keywords>\"                       # offline technique/CVE kb\n"
         "  sapper kb show <kb-id>                               # full kb entry (methods+commands)\n"
         "  sapper done <intent> --fact \"<text>\" -k <kind> -d key=value  # conclude an intent\n"
-        "Rules: record only confirmed observations — a scanner warning is not a vuln. "
+        + "".join(_runtime_rules() if _runtime_bound(store) else ())
+        + "Rules: record only confirmed observations — a scanner warning is not a vuln. "
         "Cite exact commands, hosts/ports, response evidence. Stay scoped to the "
         "assigned intent and the authorized targets. Capture flags immediately; "
         "harvest credentials/loot as you find them.\n\n"

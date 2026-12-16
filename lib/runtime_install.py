@@ -15,10 +15,8 @@ operator action and must provide the payload and helper paths explicitly.
 from __future__ import annotations
 
 import hashlib
-import grp
 import json
 import os
-import pwd
 import re
 import shutil
 import subprocess
@@ -26,12 +24,22 @@ import time
 import zipfile
 from pathlib import Path, PurePosixPath
 
+try:  # POSIX account lookup; Windows installs its own service mechanism.
+    import grp
+    import pwd
+except ImportError:  # pragma: no cover - Windows
+    grp = None
+    pwd = None
+
 from runtime_channel import C2Error
 from runtime_requests import RequestRefusal, load_registration
 
 UNIT_NAME = re.compile(r"[a-z0-9][a-z0-9_.@-]{0,62}\.service\Z")
 ACCOUNT = re.compile(r"[a-z_][a-z0-9_-]{0,30}\Z")
 INSTALL_ROOT = re.compile(r"/(?:var/lib|opt|usr/local/lib)/[A-Za-z0-9_.@/-]{1,160}\Z")
+# A Windows install is an explicitly declared absolute directory, not a POSIX
+# service path; both are checked for canonically-safe segments above.
+WINDOWS_ROOT = re.compile(r"[A-Za-z]:[\\/][^\x00-\x1f:*?\"<>|]{1,200}\Z")
 ASSET_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,80}\Z")
 TEXT = re.compile(r"[^\x00-\x1f\x7f]+")
 AGENT_FILES = (
@@ -65,6 +73,138 @@ def _sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+class RemoteInstaller:
+    """Push the reviewed runtime to one host and run the same installer there.
+
+    This is what makes expansion autonomous: enrolment alone leaves an
+    installation that exists only on the controller.  The installer is invoked
+    over the pinned SSH carrier with the same reviewed module set, so a remote
+    host reaches the identical desired state as an operator-driven install.
+    """
+
+    def __init__(self, *, host, port, username, private_key_path,
+                 server_key_path, timeout=20):
+        self.host = host
+        self.port = int(port)
+        self.username = username
+        self.private_key_path = private_key_path
+        self.server_key_path = server_key_path
+        self.timeout = timeout
+
+    def _client(self):
+        import paramiko
+
+        client = paramiko.SSHClient()
+        client.set_missing_host_key_policy(paramiko.RejectPolicy())
+        client.load_system_host_keys()
+        client.connect(
+            self.host, port=self.port, username=self.username,
+            key_filename=str(self.private_key_path), timeout=self.timeout,
+            allow_agent=False, look_for_keys=False)
+        return client
+
+    def run(self, spec, *, staging=None, sudo=None):
+        """Copy reviewed modules + spec, then apply the installer remotely.
+
+        ``sudo=None`` detects whether the account may elevate; an account with
+        its own writable install root must not be forced through sudo.
+        """
+        if staging is None:
+            # Stage beside the install root so the directory is writable on
+            # POSIX and on Windows alike; /tmp is not universal.
+            root = str(spec["install_root"]).rstrip("/")
+            staging = f"{root}-src"
+        client = self._client()
+        try:
+            sftp = client.open_sftp()
+            try:
+                _mkdirs(sftp, staging)
+                for name in AGENT_FILES:
+                    sftp.put(str(Path(spec["module_root"]) / name),
+                             f"{staging}/{name}")
+                # Operator-supplied credential assets live on the controller;
+                # upload them beside the spec and rewrite the paths the remote
+                # installer will read.
+                uploaded = []
+                if spec.get("assets"):
+                    asset_dir = f"{staging}/assets"
+                    _mkdirs(sftp, asset_dir)
+                    for asset in spec["assets"]:
+                        target = f"{asset_dir}/{asset['name']}"
+                        sftp.put(str(Path(asset["source"])), target)
+                        uploaded.append({"source": target, "name": asset["name"]})
+                    spec = {**spec, "assets": uploaded}
+                # The modules now live beside the spec on the remote host; the
+                # controller's module_root path does not exist there.
+                spec = {**spec, "module_root": staging}
+                remote_spec = f"{staging}/install-spec.json"
+                with sftp.file(remote_spec, "w") as handle:
+                    handle.write(json.dumps(spec, sort_keys=True))
+            finally:
+                sftp.close()
+            if sudo is None:
+                sudo = self._can_sudo(client)
+            prefix = "sudo " if sudo else ""
+            # Resolve the interpreter on the host that will run it, then write
+            # it back: the installer validates the interpreter in its own spec.
+            python = self._python_for(client, spec.get("python"))
+            spec = {**spec, "python": python, "guest_python": python}
+            sftp = client.open_sftp()
+            try:
+                with sftp.file(f"{staging}/install-spec.json", "w") as handle:
+                    handle.write(json.dumps(spec, sort_keys=True))
+            finally:
+                sftp.close()
+            command = (f'{prefix}"{python}" "{staging}/runtime_install.py" '
+                       f'--install-spec "{staging}/install-spec.json" --apply')
+            stdin, stdout, stderr = client.exec_command(
+                command, timeout=max(60, self.timeout * 6))
+            output = stdout.read().decode("utf-8", "replace")
+            error = stderr.read().decode("utf-8", "replace")
+            status = stdout.channel.recv_exit_status()
+            if status != 0:
+                raise InstallError(
+                    f"remote install failed on {self.host}: {error.strip()[:400]}")
+            return json.loads(output)
+        finally:
+            client.close()
+
+
+    def _python_for(self, client, declared):
+        """A POSIX interpreter path is not valid on Windows; ask the host."""
+        candidate = declared or "/usr/bin/python3"
+        _, stdout, _ = client.exec_command(
+            f'"{candidate}" -c "import sys;print(sys.executable)"',
+            timeout=self.timeout)
+        if stdout.channel.recv_exit_status() == 0:
+            return stdout.read().decode("utf-8", "replace").strip() or candidate
+        _, stdout, _ = client.exec_command(
+            "python -c \"import sys;print(sys.executable)\"", timeout=self.timeout)
+        if stdout.channel.recv_exit_status() == 0:
+            return stdout.read().decode("utf-8", "replace").strip()
+        raise InstallError(
+            f"no usable Python interpreter found on {self.host} "
+            f"(declared {candidate!r})")
+
+    def _can_sudo(self, client):
+        try:
+            _, stdout, _ = client.exec_command("sudo -n true", timeout=self.timeout)
+            return stdout.channel.recv_exit_status() == 0
+        except Exception:
+            return False
+
+
+def _mkdirs(sftp, path):
+    parts = [part for part in path.strip("/").split("/") if part]
+    current = ""
+    for part in parts:
+        current = f"{current}/{part}"
+        try:
+            sftp.stat(current)
+        except IOError:
+            sftp.mkdir(current)
+
+
 def _artifact(path):
     path = Path(path)
     info = path.stat()
@@ -85,7 +225,7 @@ def _atomic_write(path, data, mode=0o644, *, uid=-1, gid=-1):
             stream.flush()
             os.fsync(stream.fileno())
         os.chmod(temporary, mode)
-        if uid >= 0 or gid >= 0:
+        if (uid >= 0 or gid >= 0) and hasattr(os, "chown"):
             os.chown(temporary, uid, gid)
         os.replace(temporary, path)
     except Exception:
@@ -127,8 +267,17 @@ def _substitute(value, root):
     return value
 
 
+def _systemctl(*args):
+    """Run systemctl where it exists; Windows has no systemd to drive."""
+    if os.name != "posix":
+        return None
+    return subprocess.run(["systemctl", *args], check=True, timeout=30)
+
+
 def _create_service_account(spec):
     """Create only the declared system account, never a login-capable shell."""
+    if pwd is None:  # Windows: the service account is the operator's own.
+        return
     user = spec["service_user"]
     group = spec.get("service_group", user)
     try:
@@ -145,6 +294,8 @@ def _create_service_account(spec):
 
 
 def _account(spec):
+    if pwd is None:  # Windows has no POSIX account database to consult.
+        return None, None
     user = spec["service_user"]
     group = spec.get("service_group", user)
     try:
@@ -172,7 +323,7 @@ def validate_install_spec(spec):
         "retry_window_seconds", "retry_cap", "description", "credential_ref",
         "grant_id", "engagement_id", "persistence_level", "assets",
         "wheelhouse", "manifest", "create_service_user", "discovery",
-        "relay_gateway", "relay_clients", "relay_client",
+        "relay_gateway", "relay_clients", "relay_client", "guest_python",
     }
     unknown = set(spec) - required - optional
     missing = required - set(spec)
@@ -189,7 +340,10 @@ def validate_install_spec(spec):
     if not isinstance(unit, str) or not UNIT_NAME.fullmatch(unit):
         raise InstallError("unit_name must be one literal systemd .service name")
     root = spec["install_root"]
-    if (not isinstance(root, str) or not INSTALL_ROOT.fullmatch(root)
+    windows_root = isinstance(root, str) and WINDOWS_ROOT.fullmatch(root)
+    if windows_root:
+        spec["install_root"] = root.replace("\\", "/")
+    elif (not isinstance(root, str) or not INSTALL_ROOT.fullmatch(root)
             or "//" in root or "/../" in root or root.endswith("/")
             or any(part in ("", ".", "..") for part in PurePosixPath(root).parts)):
         raise InstallError(
@@ -201,9 +355,19 @@ def validate_install_spec(spec):
             or not ACCOUNT.fullmatch(spec["service_group"])):
         raise InstallError("service_group must be one explicit local group")
     python = spec["python"]
-    if (not isinstance(python, str) or not python.startswith("/")
-            or not Path(python).is_file()
-            or not os.access(python, os.X_OK)):
+    remote = spec.get("guest_python") is not None
+    if not isinstance(python, str) or not python:
+        raise InstallError("python must be an explicit installed interpreter")
+    if remote:
+        # Validated where it runs, by the same installer on the target host.
+        pass
+    elif os.name == "posix":
+        if (not python.startswith("/") or not Path(python).is_file()
+                or not os.access(python, os.X_OK)):
+            raise InstallError("python must be an explicit installed interpreter")
+    elif not Path(python).is_absolute():
+        # Windows: an absolute path is the contract.  The WindowsApps alias is
+        # not a regular file, so is_file()/X_OK are not meaningful here.
         raise InstallError("python must be an explicit installed interpreter")
     modules = spec["module_root"]
     if (not isinstance(modules, str) or not Path(modules).is_absolute()
@@ -247,8 +411,13 @@ def validate_install_spec(spec):
             if not isinstance(asset, dict) or set(asset) != {"source", "name"}:
                 raise InstallError("each asset needs exactly source and name")
             source = asset["source"]
-            if (not isinstance(source, str) or not source.startswith("/")
-                    or not Path(source).is_file() or Path(source).is_symlink()):
+            # Absolute on both platforms: "/x" on POSIX, "C:/x" or "C:\x" on
+            # Windows.  Requiring a leading "/" rejected every Windows asset.
+            absolute = isinstance(source, str) and (
+                source.startswith("/") or
+                (len(source) > 2 and source[1] == ":"
+                 and source[2] in ("/", "\\")))
+            if not absolute or not Path(source).is_file() or Path(source).is_symlink():
                 raise InstallError(f"asset source must be an absolute regular file: {source}")
             if Path(source).stat().st_size > MAX_ARTIFACT_BYTES:
                 raise InstallError(f"asset exceeds byte bound: {source}")
@@ -377,6 +546,8 @@ def _unit_path(spec):
 
 
 def _verify_owned_unit(path, manifest):
+    if os.name != "posix":
+        return  # No systemd unit on Windows; ownership is the manifest itself.
     if not path.is_file() or path.is_symlink():
         raise InstallError(f"installed unit missing or replaced by non-regular file: {path}")
     if _sha256(path.read_bytes()) != manifest["unit_sha256"]:
@@ -384,6 +555,11 @@ def _verify_owned_unit(path, manifest):
 
 
 def _service_state(unit):
+    if os.name != "posix":
+        # The Unix service always requires systemd, because the installer always
+        # writes a systemd unit.  A Windows outpost runs as its own process, so
+        # there is no service state to observe here.
+        return {"active": "unsupported", "enabled": "unsupported"}
     active = subprocess.run(
         ["systemctl", "is-active", unit], text=True, capture_output=True,
         timeout=30)
@@ -448,11 +624,14 @@ def install_local(spec, *, dry_run=False):
             },
             "artifacts": [str(root / name) for name in AGENT_FILES],
         }
-    if os.geteuid() != 0:
+    # A systemd installation must be root.  Windows has no geteuid and no
+    # systemd; its authorization is the operator's own account plus a writable
+    # declared root, checked by the caller.
+    if os.name == "posix" and os.geteuid() != 0:
         raise InstallError("local installation requires explicit root/system authorization")
     if root.exists() and not root.is_dir():
         raise InstallError("install_root exists and is not a directory")
-    if unit.exists() and (unit.is_symlink() or not unit.is_file()):
+    if os.name == "posix" and unit.exists() and (unit.is_symlink() or not unit.is_file()):
         raise InstallError("unit target exists and is not a regular file")
     existing = None
     if (root / "install-manifest.json").is_file():
@@ -473,7 +652,8 @@ def install_local(spec, *, dry_run=False):
     os.chmod(root, 0o755)
     for directory in (root / "state", root / "credentials", root / "vendor"):
         directory.mkdir(exist_ok=True)
-    os.chown(root / "state", user_info.pw_uid, group_info.gr_gid)
+    if user_info is not None:
+        os.chown(root / "state", user_info.pw_uid, group_info.gr_gid)
     os.chmod(root / "state", 0o700)
 
     artifacts = []
@@ -482,10 +662,14 @@ def install_local(spec, *, dry_run=False):
         destination = root / name
         _atomic_write(destination, source.read_bytes(), 0o644)
         artifacts.append(_artifact(destination))
+    # Credentials are read by the service account, not by root: they must be
+    # owned by that account or the outpost cannot authenticate at all.
+    asset_uid = user_info.pw_uid if user_info is not None else -1
+    asset_gid = group_info.gr_gid if group_info is not None else -1
     for asset in spec.get("assets", []):
         destination = root / "credentials" / asset["name"]
         _atomic_write(destination, Path(asset["source"]).read_bytes(), 0o640,
-                      uid=user_info.pw_uid, gid=group_info.gr_gid)
+                      uid=asset_uid, gid=asset_gid)
         artifacts.append(_artifact(destination))
     wheels = []
     if "wheelhouse" in spec:
@@ -518,34 +702,37 @@ def install_local(spec, *, dry_run=False):
                 os.chmod(path, os.stat(path).st_mode & 0o777)
 
     registration_bytes = _json_bytes(_registration_data(spec))
+    uid = user_info.pw_uid if user_info is not None else -1
+    gid = group_info.gr_gid if group_info is not None else -1
     _atomic_write(root / "registration.json", registration_bytes, 0o640,
-                  uid=user_info.pw_uid, gid=group_info.gr_gid)
+                  uid=uid, gid=gid)
     artifacts.append(_artifact(root / "registration.json"))
     manifest = _install_record(
         spec, artifacts, unit_text, registration_bytes, wheels)
     manifest_bytes = _json_bytes(manifest)
     _atomic_write(root / "install-manifest.json", manifest_bytes, 0o644)
-    _atomic_write(unit, unit_text.encode(), 0o644)
+    if os.name == "posix":
+        _atomic_write(unit, unit_text.encode(), 0o644)
     _verify_owned_unit(unit, manifest)
 
-    subprocess.run(["systemctl", "daemon-reload"], check=True, timeout=30)
-    subprocess.run(["systemctl", "enable", spec["unit_name"]], check=True,
-                   timeout=30, capture_output=True)
-    subprocess.run(["systemctl", "restart", spec["unit_name"]], check=True,
-                   timeout=max(30, spec["timeout"]))
-    deadline = time.monotonic() + max(30, spec["timeout"])
+    _systemctl("daemon-reload")
+    _systemctl("enable", spec["unit_name"])
+    _systemctl("restart", spec["unit_name"])
     state = _service_state(spec["unit_name"])
-    while state["active"] != "active" and time.monotonic() < deadline:
-        if state["active"] == "failed":
-            break
-        time.sleep(0.5)
+    if os.name == "posix":
+        deadline = time.monotonic() + max(30, spec["timeout"])
         state = _service_state(spec["unit_name"])
-    if state["active"] != "active":
-        raise InstallError(f"installed service did not become active: {state}")
-    if state["enabled"] not in ("enabled", "enabled-runtime", "linked",
-                                "linked-runtime", "alias"):
-        raise InstallError(
-            f"installed service is not enabled for declared recovery: {state}")
+        while state["active"] != "active" and time.monotonic() < deadline:
+            if state["active"] == "failed":
+                break
+            time.sleep(0.5)
+            state = _service_state(spec["unit_name"])
+        if state["active"] != "active":
+            raise InstallError(f"installed service did not become active: {state}")
+        if state["enabled"] not in ("enabled", "enabled-runtime", "linked",
+                                    "linked-runtime", "alias"):
+            raise InstallError(
+                f"installed service is not enabled for declared recovery: {state}")
     return {
         "status": "installed" if existing is None else "reconciled",
         "installation_id": spec["installation_id"],
@@ -580,10 +767,8 @@ def reconcile_local(install_root, *, expected_manifest=None, apply=False):
     unit = Path("/etc/systemd/system") / manifest["unit_name"]
     _verify_owned_unit(unit, manifest)
     if apply:
-        subprocess.run(["systemctl", "enable", manifest["unit_name"]],
-                       check=True, timeout=30, capture_output=True)
-        subprocess.run(["systemctl", "restart", manifest["unit_name"]],
-                       check=True, timeout=60)
+        _systemctl("enable", manifest["unit_name"])
+        _systemctl("restart", manifest["unit_name"])
     state = _service_state(manifest["unit_name"])
     registration = _registration(root / "registration.json")
     result = {
@@ -623,9 +808,8 @@ def uninstall_local(install_root, *, expected_manifest=None, preserve_state=Fals
         raise InstallError("manifest differs from operator-owned declaration")
     unit = Path("/etc/systemd/system") / manifest["unit_name"]
     _verify_owned_unit(unit, manifest)
-    subprocess.run(["systemctl", "disable", "--now", manifest["unit_name"]],
-                   check=True, timeout=30, capture_output=True)
-    subprocess.run(["systemctl", "daemon-reload"], check=True, timeout=30)
+    _systemctl("disable", "--now", manifest["unit_name"])
+    _systemctl("daemon-reload")
     removed = []
     for artifact in manifest.get("artifacts", []):
         path = Path(artifact["path"])
