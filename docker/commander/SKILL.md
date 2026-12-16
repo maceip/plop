@@ -437,3 +437,12 @@ Half of all stuck-ness is a known technique the worker hasn't named yet.
 - NEVER delete or truncate `/work/runs/commander-state.md`.
 - NEVER wait silently: if nothing needs doing this cycle, say so in one line, then
   `sleep 90` and loop again.
+
+### Worker lease discipline
+
+A worker's authority is its broker lease, not its pane.  Before mutating
+outpost state, run `worker.sh outpost status` and use the lease fence shown
+by the board.  If a pane is replaced, the replacement must adopt the prior
+lease (`worker.sh` does this when using the standard spawn/kill path); do not
+reuse a stale fence.  A stale fence is a correctness failure, not a hint to
+retry with a guessed token.

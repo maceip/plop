@@ -220,3 +220,20 @@ chmod +x worker.sh watchdog.sh entrypoint.sh, ENTRYPOINT entrypoint.sh.
 - arena HTTP 409 must never crash a loop → every arena call in `|| true` + message check
 - bash assoc arrays for string-keyed maps → declare -A
 - worker panes must end with `echo DRIVE_PANE_EXITED; exec sleep infinity` so death is detectable
+
+## Worker leases and fenced outpost mutation (G)
+
+Worker authority is a broker-issued lease, not a tmux pane.  The broker
+exposes `WORKER_LEASE`, `WORKER_HEARTBEAT`, `WORKER_RELEASE`, and
+`WORKER_TRANSFER`.  A replacement pane adopts the prior lease and increments
+the engagement fence; the old pane is stale even if it is still alive.
+
+Mutating outpost commands accept `--fence <token> --engagement <id>`.
+`worker.sh outpost` attaches the current lease fence automatically.  Pane
+death does not terminate the remote installation; the durable lease is
+released only through explicit `worker.sh kill ...` or an operator recovery
+action.
+
+The board now includes `worker_leases`, installation lifecycle state, pending
+jobs, and residual flags.  Lease transitions are recorded in the protected
+runtime state, not in pane names or paths.

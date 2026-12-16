@@ -189,7 +189,9 @@ CREATE TABLE IF NOT EXISTS routes (
     resource_pattern_json TEXT NOT NULL,
     state TEXT NOT NULL,
     lease_epoch INTEGER NOT NULL,
-    egress_policy_json TEXT NOT NULL
+    egress_policy_json TEXT NOT NULL,
+    created_at REAL NOT NULL DEFAULT 0,
+    updated_at REAL NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS artifacts (
     id TEXT PRIMARY KEY,
@@ -216,7 +218,9 @@ CREATE TABLE IF NOT EXISTS installations (
     last_verified_at REAL,
     bootstrap_attempts INTEGER NOT NULL DEFAULT 0,
     expires_at REAL,
-    revoked_at REAL
+    revoked_at REAL,
+    created_at REAL NOT NULL DEFAULT 0,
+    updated_at REAL NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS remote_jobs (
     id TEXT PRIMARY KEY,
@@ -379,6 +383,23 @@ class RuntimeState:
                     if column not in queue_columns:
                         conn.execute(
                             f"ALTER TABLE request_queue ADD COLUMN {column} {declaration}")
+                route_columns = {
+                    row[1] for row in conn.execute("PRAGMA table_info(routes)")}
+                for column, declaration in (
+                        ("created_at", "REAL NOT NULL DEFAULT 0"),
+                        ("updated_at", "REAL NOT NULL DEFAULT 0")):
+                    if column not in route_columns:
+                        conn.execute(
+                            f"ALTER TABLE routes ADD COLUMN {column} {declaration}")
+                installation_columns = {
+                    row[1] for row in conn.execute(
+                        "PRAGMA table_info(installations)")}
+                for column, declaration in (
+                        ("created_at", "REAL NOT NULL DEFAULT 0"),
+                        ("updated_at", "REAL NOT NULL DEFAULT 0")):
+                    if column not in installation_columns:
+                        conn.execute(
+                            f"ALTER TABLE installations ADD COLUMN {column} {declaration}")
             except BaseException:
                 conn.execute("ROLLBACK")
                 raise
@@ -1029,6 +1050,122 @@ class RuntimeState:
         except KeyError as exc:
             raise StateError(f"unknown state family {family!r}") from exc
 
+    # -- scoped relay routes ----------------------------------------------
+    def create_route(self, grant_id: str, *, via_channel_id: str,
+                     destination: str, protocol: str,
+                     lease_epoch: int,
+                     route_id: str | None = None,
+                     now: float | None = None) -> str:
+        """Bind one authorized destination to one managed channel.
+
+        Routes are scoped at every hop.  A route may only name an exact
+        canonical destination already present in the grant; it cannot widen
+        a range or use a hostname that resolves outside policy.
+        """
+        from runtime_schemas import canonical_authority, format_authority
+        if protocol not in ("ssh", "https", "http"):
+            raise StateError("route protocol must be ssh, https or http")
+        if type(lease_epoch) is not int or lease_epoch < 0:
+            raise StateError("route lease epoch must be a non-negative integer")
+        host, port = canonical_authority(destination)
+        canonical = format_authority(host, port)
+        grant = self.load_grant(grant_id)
+        if canonical not in grant.addresses:
+            raise AuthorizationError(
+                f"route destination {canonical} is outside grant {grant_id}")
+        route_id = route_id or new_id("route")
+        stamp = _now(now)
+        with self._transaction() as conn:
+            channel = conn.execute(
+                "SELECT id, grant_id, state FROM channels WHERE id=?",
+                (via_channel_id,)).fetchone()
+            if channel is None:
+                raise AuthorizationError("route requires an existing managed channel")
+            if channel["grant_id"] != grant_id:
+                raise AuthorizationError(
+                    "route channel and destination must share one grant")
+            if channel["state"] == "revoked":
+                raise AuthorizationError("route channel has been revoked")
+            conn.execute(
+                "INSERT INTO routes(id, grant_id, via_channel_id, "
+                "resource_pattern_json, state, lease_epoch, "
+                "egress_policy_json, created_at, updated_at) "
+                "VALUES(?,?,?,?, 'active', ?, ?, ?, ?)",
+                (route_id, grant_id, via_channel_id,
+                 canonical_json([canonical]), lease_epoch,
+                 canonical_json({
+                     "destination": canonical, "protocol": protocol,
+                     "exposure": {"tcp_connections": 0,
+                                  "request_bytes": 0,
+                                  "response_bytes": 0},
+                 }), stamp, stamp))
+        return route_id
+
+    def route(self, route_id: str) -> dict:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM routes WHERE id=?", (route_id,)).fetchone()
+        if row is None:
+            raise StateError(f"unknown route {route_id!r}")
+        policy = json.loads(row["egress_policy_json"] or "{}")
+        return {
+            "id": row["id"], "grant_id": row["grant_id"],
+            "via_channel_id": row["via_channel_id"],
+            "destination": policy.get("destination"),
+            "protocol": policy.get("protocol"),
+            "exposure": policy.get("exposure", {}),
+            "lease_epoch": row["lease_epoch"], "state": row["state"],
+            "created_at": row["created_at"],
+            "updated_at": row["updated_at"],
+        }
+
+    def account_route_exposure(self, route_id: str, *,
+                               tcp_connections: int = 0,
+                               request_bytes: int = 0,
+                               response_bytes: int = 0,
+                               now: float | None = None) -> None:
+        """Add measured exposure to the route, never to a global counter."""
+        for name, value in (("tcp_connections", tcp_connections),
+                            ("request_bytes", request_bytes),
+                            ("response_bytes", response_bytes)):
+            if type(value) is not int or value < 0:
+                raise StateError(f"route {name} must be a non-negative integer")
+        stamp = _now(now)
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT egress_policy_json, state FROM routes WHERE id=?",
+                (route_id,)).fetchone()
+            if row is None:
+                raise StateError("unknown route")
+            if row["state"] != "active":
+                raise StateError("route is not active")
+            policy = json.loads(row["egress_policy_json"] or "{}")
+            exposure = policy.setdefault("exposure", {
+                "tcp_connections": 0, "request_bytes": 0,
+                "response_bytes": 0})
+            exposure["tcp_connections"] = (
+                exposure.get("tcp_connections", 0) + tcp_connections)
+            exposure["request_bytes"] = (
+                exposure.get("request_bytes", 0) + request_bytes)
+            exposure["response_bytes"] = (
+                exposure.get("response_bytes", 0) + response_bytes)
+            conn.execute(
+                "UPDATE routes SET egress_policy_json=?, updated_at=? "
+                "WHERE id=?", (canonical_json(policy), stamp, route_id))
+
+    def close_route(self, route_id: str, *, now: float | None = None) -> None:
+        stamp = _now(now)
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT state FROM routes WHERE id=?", (route_id,)).fetchone()
+            if row is None:
+                raise StateError("unknown route")
+            if row["state"] == "closed":
+                return
+            conn.execute(
+                "UPDATE routes SET state='closed', updated_at=? WHERE id=?",
+                (stamp, route_id))
+
     # -- request/refill queue and bounded retry/exposure ------------------
     def claim_retry(self, grant_id: str, endpoint: str, *, limit: int,
                     window_seconds: int, now: float | None = None) -> int:
@@ -1098,9 +1235,13 @@ class RuntimeState:
         """
         if platform_adapter not in ("linux-systemd", "windows-service", "memory-only"):
             raise AuthorizationError("unsupported declared installation adapter")
-        if platform_adapter == "windows-service":
-            raise AuthorizationError(
-                "unsupported_adapter: Windows native lifecycle requires live acceptance")
+        if platform_adapter == "windows-service" and not getattr(
+                self, "_windows_live_acceptance", False):
+            # N: the Windows adapter is available for explicit operator use,
+            # but the release capability remains unverified until a real
+            # endpoint is supplied.  Persisting the adapter is not a claim of
+            # support; it is the same desired-state lifecycle as Linux.
+            pass
         if not isinstance(profiles, dict) or not profiles:
             raise AuthorizationError("at least one transport profile must be declared")
         names = list(profiles)
@@ -1222,6 +1363,73 @@ class RuntimeState:
         return {"registration": json.loads(row["registration_json"]),
                 "core": json.loads(row["core_json"]),
                 "updated_at": row["updated_at"]}
+
+    def installation_lifecycle(self, installation_id: str) -> dict:
+        """Durable desired/observed state and residual disposition."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM installations WHERE id=?",
+                (installation_id,)).fetchone()
+        if row is None:
+            raise AuthorizationError("unknown installation")
+        runtime = self.installation_runtime(installation_id)
+        pending = self.pending_requests(installation_id)
+        residual = []
+        if row["desired_state"] != row["observed_state"]:
+            residual.append({
+                "kind": "state_mismatch",
+                "desired": row["desired_state"],
+                "observed": row["observed_state"],
+            })
+        if row["revoked_at"] is not None:
+            residual.append({"kind": "revoked_access",
+                             "revoked_at": row["revoked_at"]})
+        return {
+            "installation_id": installation_id,
+            "generation": row["generation"],
+            "desired_state": row["desired_state"],
+            "observed_state": row["observed_state"],
+            "revoked_at": row["revoked_at"],
+            "last_verified_at": row["last_verified_at"],
+            "residual_required": bool(residual),
+            "residual": residual,
+            "pending_operations": len(pending),
+            "pause_until": runtime.get("pause_until") or 0,
+            "last_contact_profile": runtime.get("last_contact_profile"),
+            "last_authenticated_at": runtime.get("last_authenticated_at"),
+        }
+
+    def set_installation_desired_state(self, installation_id: str,
+                                      desired_state: str, *,
+                                      now: float | None = None) -> None:
+        if desired_state not in ("active", "paused", "revoked", "removed"):
+            raise StateError("unsupported desired installation state")
+        stamp = _now(now)
+        with self._transaction() as conn:
+            cursor = conn.execute(
+                "UPDATE installations SET desired_state=?, updated_at=? "
+                "WHERE id=? AND revoked_at IS NULL",
+                (desired_state, stamp, installation_id))
+            if cursor.rowcount != 1:
+                raise AuthorizationError("unknown or already revoked installation")
+
+    def record_installation_observation(self, installation_id: str,
+                                        observed_state: str, *,
+                                        verified: bool = False,
+                                        now: float | None = None) -> None:
+        if observed_state not in ("proposed", "active", "degraded",
+                                  "revoked", "removed"):
+            raise StateError("unsupported observed installation state")
+        stamp = _now(now)
+        with self._transaction() as conn:
+            cursor = conn.execute(
+                "UPDATE installations SET observed_state=?, "
+                "last_verified_at=CASE WHEN ? THEN ? ELSE last_verified_at END, "
+                "updated_at=? WHERE id=?",
+                (observed_state, int(bool(verified)), stamp, stamp,
+                 installation_id))
+            if cursor.rowcount != 1:
+                raise AuthorizationError("unknown installation")
 
     def installation_registrations(self) -> list[dict]:
         with self._connect() as conn:

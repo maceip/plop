@@ -38,6 +38,7 @@ AGENT_FILES = (
     "runtime_agent.py", "runtime_agent_server.py", "runtime_channel.py",
     "runtime_jobs.py", "runtime_requests.py", "runtime_ssh.py",
     "runtime_state.py", "runtime_schemas.py", "runtime_transports.py",
+    "runtime_install.py", "runtime_recovery.py",
 )
 MAX_ARTIFACT_BYTES = 32 * 1024 * 1024
 SERVICE_PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -607,6 +608,10 @@ def reconcile_local(install_root, *, expected_manifest=None, apply=False):
     }
     if state["active"] != "active":
         result["status"] = "degraded"
+    result["desired_state"] = "active"
+    result["observed_state"] = (
+        "active" if state["active"] == "active" else "degraded")
+    result["residual_required"] = result["status"] != "reconciled"
     return result
 
 
@@ -652,7 +657,9 @@ def uninstall_local(install_root, *, expected_manifest=None, preserve_state=Fals
         pass
     residual = sorted(str(path) for path in root.rglob("*")) if root.exists() else []
     return {"status": "uninstalled", "removed": removed,
-            "install_root_retained": root.exists(), "residual": residual}
+            "install_root_retained": root.exists(), "residual": residual,
+            "residual_required": bool(residual),
+            "observed_state": "removed" if not residual else "residual_required"}
 
 
 def install_spec_from_engagement(state, installation_id, **overrides):

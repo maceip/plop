@@ -354,3 +354,44 @@ agents; thanks to TSecBench and GeekCon for the battlegrounds.
 **Author**: N1nEmAn · VarFusion Lab ｜ WeChat: 未知聚变 (VarFusion)
 
 **License**: MIT (plus [DISCLAIMER.md](DISCLAIMER.md))
+
+## Unified core A–O status
+
+The repository now carries the unified core implementation on the
+`feat/complete-core-a-o` task branch.  The old optional
+`lib/stealth.py`/`lib/stealth_policy.py`/`lib/stealth-exec.py` surfaces have
+been removed.  `sapper --stealth` remains only as a deprecated compatibility
+alias; it no longer selects a separate policy mode.
+
+Key unified surfaces:
+
+- `lib/runtime_adapters.py` — HTTP/TCP standard adapters with per-access
+  sessions and measured request/byte accounting.
+- `lib/runtime_operations.py` — one submit/status/cancel/recover API with
+  durable evidence and stale-fence enforcement.
+- `lib/runtime_broker.py` — worker leases, fenced mutation, and protected
+  outpost control.
+- `lib/runtime_recovery.py` / `lib/runtime_install.py` — bounded
+  reauthentication, lifecycle, reconcile, revoke, and explicit residual
+  reporting.
+- `lib/runtime_channel.py` — canonical `sapper-c2/1` framing, epochs,
+  windows, replay protection, and bounded streams.
+- `lib/runtime_winrm.py` — WinRM adapter with explicit `unverified`
+  capability until a real authorized Windows endpoint is exercised.
+- `evaluation/release_acceptance.py` — independent O acceptance matrix
+  driven by real VM evidence, not synthetic sensor hits.
+
+Evidence:
+
+- `evaluation/linux-vm/summary.json` — real Ubuntu VM: all three carriers,
+  transfer hash, pause/wake, service restart, transport outage, real reboot,
+  exact uninstall.
+- `evaluation/linux-vm-2hop/summary.json` — real two-hop relay with
+  preserved operation and installation identity.
+- `evaluation/release-acceptance.json` — machine-readable O matrix.
+- `docs/core-migration.md` — what changed in work order M.
+
+The Windows native service lifecycle remains explicitly `unverified`; a real
+Windows endpoint is required before support is claimed.  No detection
+resistance, invisibility, or superiority over Mirai/Aisuru/KimWolf/JackSkid/JDY
+is claimed.
