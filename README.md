@@ -293,12 +293,9 @@ The runtime is operated by the core broker independently of model panes, with
 protected state under `.sapper-control/`. Commander integration details live in
 [docker/commander/SPEC.md](docker/commander/SPEC.md).
 
-For the reference-point comparison and the written requirements derived from the
-Mirai scan study and the IoT botnet IDS review, see
-[docs/outpost-reference-comparison.md](docs/outpost-reference-comparison.md).
-It records the continuing operational cycle the outposts are meant to support,
-the current gaps, and the verification watermark. It is not a benchmark or a
-claim of superiority over the named reference systems.
+For what is actually implemented versus still missing, see
+[docs/capability-gaps.md](docs/capability-gaps.md). It is the single source of
+truth for capability claims.
 
 Single-graph operation, the fact-intent CLI, and multi-challenge sweeps:
 see [SKILL.md](SKILL.md).
@@ -407,7 +404,6 @@ Evidence:
   uninstall.
 - `evaluation/release-acceptance.json` — machine-readable O matrix, including
   the Windows capability claim.
-- `docs/core-migration.md` — what changed in work order M.
 
 **Windows status.** Windows is now verified for what was actually exercised:
 a native Windows outpost process, durable exec, identity across restart, pause,
@@ -417,5 +413,5 @@ WinRM transport (this endpoint exposes SSH, not WinRM), and any sensor/EDR
 observation. Those three are separate gates, not silent passes.
 
 No detection resistance, invisibility, or superiority over
-Mirai/Aisuru/KimWolf/JackSkid/JDY is claimed without the measured evidence in
-`docs/outpost-reference-comparison.md`.
+Mirai/Aisuru/KimWolf/JackSkid/JDY is claimed without measured evidence; see
+`docs/capability-gaps.md`.

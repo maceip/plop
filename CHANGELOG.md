@@ -2,7 +2,7 @@
 
 ## Unreleased — unified core runtime (work orders A–C)
 
-Implements the first three work orders of `CORE_C2_INTEGRATION_PLAN.md` as
+Implements the first three work orders of the unified-core migration as
 normal core semantics, not an optional stealth profile. No remote C2, transport
 carrier or installation is included yet (those are work orders H–J).
 

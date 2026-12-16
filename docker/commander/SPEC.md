@@ -78,7 +78,7 @@ explicitly authorized expansion, durable outpost/relay maintenance, and
 behavioral exposure measured against packet/flow/protocol features. The
 commander's `outpost` command and board are interfaces to that cycle, not proof
 that it is complete. The durable reference comparison and verification watermark
-are in `docs/outpost-reference-comparison.md`.
+are in `docs/capability-gaps.md`.
 
 Platform constraint: **max 3 concurrently active challenge instances** (HTTP 409 "max active"
 otherwise). Multiple agent panes on the SAME challenge share ONE instance.

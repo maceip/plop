@@ -8,7 +8,7 @@ reject malformed or unauthorized work before any socket, file write or child
 process exists.
 
 Contract revision 1 corresponds to work orders A and B of
-``CORE_C2_INTEGRATION_PLAN.md``. Changing field names, argument schemas, budget
+the unified-core plan.  Changing field names, argument schemas, budget
 keys or transition edges requires bumping ``SCHEMA_VERSION`` and documenting
 the migration.
 """
