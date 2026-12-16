@@ -284,6 +284,15 @@ docker load < sapper-v18-mixed.tar.gz
 
 Environment variables (model gateways / key pool / budget): [docker/ENV.md](docker/ENV.md).
 
+The image also includes an authorized, persistent-outpost runtime for Linux
+SSH/systemd targets. It supports the `native_ssh`, `https_application`, and
+`mutual_tls_direct` carriers, durable work/result refill, transport switching,
+pause/wake, and multi-hop relay identity. The commander reaches it through
+`worker.sh outpost ...`; `worker.sh board` reports non-secret installation state.
+The runtime is operated by the core broker independently of model panes, with
+protected state under `.sapper-control/`. Commander integration details live in
+[docker/commander/SPEC.md](docker/commander/SPEC.md).
+
 Single-graph operation, the fact-intent CLI, and multi-challenge sweeps:
 see [SKILL.md](SKILL.md).
 

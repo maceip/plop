@@ -115,8 +115,21 @@ list
 board [--json]
     THE WAR BOARD. One aligned table combining: platform challenges (completed? flag
     counts), every graph (facts by kind, open intents, flag facts recorded/submitted,
-    latest fact time), and the live pane list. Under 100 lines. Run it every loop;
-    paste-level compact. --json for machine parsing.
+    latest fact time), the live pane list, and durable infrastructure outposts.
+    Under 100 lines. Run it every loop; paste-level compact. --json for machine parsing.
+    The outpost section/JSON is read-only status. It never includes installation
+    credentials or private transport keys.
+
+outpost <op> [args]
+    Thin commander-facing wrapper around the protected operator runtime. It uses
+    the same state root and broker as the operator CLI; there is no second control
+    plane. Operations: enroll, bootstrap, install, exec, status, pause, resume,
+    transport, cancel, recover, revoke, uninstall. Run the operation with its
+    required IDs/spec paths; the runtime validates the declared authorization.
+    Example: worker.sh outpost status
+    Example: worker.sh outpost exec --installation-id <id> --request <json> --wait
+    Outpost traffic is durable and outbound-only. It is not a license to scan or
+    contact hosts outside the enrollment's declared authorization.
 
 hint <code> "<text>"
     Writes a hint fact into that challenge's graph, prefixed `[commander]`. Workers

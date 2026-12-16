@@ -46,6 +46,10 @@ SESSION=sapper-cmd
 MAX_WORKERS="${SAPPER_MAX_WORKERS:-8}"
 DEF_MINUTES=10
 SAPPER="${SAPPER_BIN:-sapper}"
+RUNTIME_PYTHON="${SAPPER_RUNTIME_PYTHON:-python3}"
+RUNTIME_LIB="${SAPPER_RUNTIME_LIB:-/opt/sapper/lib}"
+RUNTIME_CLI="${SAPPER_RUNTIME_CLI:-$RUNTIME_LIB/runtime_cli.py}"
+RUNTIME_STATE="${SAPPER_RUNTIME_STATE:-$ROOT/.sapper-control}"
 ACT_FILE="$ROOT/.worker-activity.tsv"
 PANE_ENV_DIR="$ROOT/pane-env"
 NOW() { date +%s; }
@@ -53,6 +57,16 @@ mkdir -p "$ROOT" "$PANE_ENV_DIR"
 
 log() { printf '[worker] %s\n' "$*" | tee -a "$LOG" >&2; }
 die() { local rc=$1; shift; printf '[worker] ERROR: %s\n' "$*" >&2; exit "$rc"; }
+
+# ---- authorized outpost control ----------------------------------------------
+# All outpost work uses the protected runtime state and (when running) the
+# operator-owned broker.  No credential or transport key is passed through
+# tmux, a pane command, a fact, or worker output.
+outpost_cli() {
+  [[ -f "$RUNTIME_CLI" ]] || die 1 "outpost runtime missing: $RUNTIME_CLI"
+  PYTHONPATH="$RUNTIME_LIB" "$RUNTIME_PYTHON" "$RUNTIME_CLI" \
+    --state-root "$RUNTIME_STATE" "$@"
+}
 
 is_code() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_.:-]*$ ]]; }
 window_exists() { tmux list-windows -t "$SESSION" -F '#W' 2>/dev/null | grep -qx -- "$1"; }
@@ -167,29 +181,33 @@ sync_session_env() {  # tmux new-window inherits the SESSION environment, not th
 }
 
 # ---- activity tracking (worker.sh is one-shot; state lives on disk) ----------
-declare -A OLD_TS OLD_SHA NEW_TS NEW_SHA
 collect_panes() {  # prints TSV: name <TAB> alive|exited <TAB> idle <TAB> since <TAB> WxH
-  OLD_TS=(); OLD_SHA=(); NEW_TS=(); NEW_SHA=()
-  local w ts h text st since now; now=$(NOW)
-  if [[ -f "$ACT_FILE" ]]; then
-    while IFS=$'\t' read -r w ts h; do OLD_TS[$w]=$ts; OLD_SHA[$w]=$h; done < "$ACT_FILE"
-  fi
+  # Bash 3.2 (macOS) has no associative arrays.  Activity state is a plain
+  # TSV file; lookup/rewrite uses awk and a temp file, never global arrays.
+  local w ts h text st since now old_line old_ts old_sha tmp
+  now=$(NOW)
+  tmp=$(mktemp) || return 0
+  : > "$tmp"
   while IFS='|' read -r w created cols rows; do
     [[ -n "$w" ]] || continue
     [[ "$w" == "commander" ]] && continue   # window 0 is the commander, not a worker
     text=$(pane_text "$w")
     if printf '%s' "$text" | grep -q 'DRIVE_PANE_EXITED'; then st=exited; else st=alive; fi
     h=$(printf '%s' "$text" | sha256sum | cut -c1-16)
-    if [[ "${OLD_SHA[$w]:-}" == "$h" && -n "${OLD_TS[$w]:-}" ]]; then ts=${OLD_TS[$w]}; else ts=$now; fi
-    NEW_TS[$w]=$ts; NEW_SHA[$w]=$h
+    old_line=""
+    if [[ -f "$ACT_FILE" ]]; then
+      old_line=$(awk -F '\t' -v w="$w" '$1==w {print $2 "\t" $3; exit}' "$ACT_FILE")
+    fi
+    old_ts=${old_line%%$'\t'*}; old_sha=${old_line#*$'\t'}
+    if [[ -n "$old_line" && "$old_sha" == "$h" && -n "$old_ts" ]]; then
+      ts=$old_ts
+    else
+      ts=$now
+    fi
     since=$(date -d "@${created:-$now}" +%H:%M 2>/dev/null || echo '?')
     printf '%s\t%s\t%s\t%s\t%sx%s\n' "$w" "$st" "$(( now - ts ))" "$since" "${cols:-?}" "${rows:-?}"
+    printf '%s\t%s\t%s\n' "$w" "$ts" "$h" >> "$tmp"
   done < <(tmux list-windows -t "$SESSION" -F '#{window_name}|#{window_created}|#{window_width}|#{window_height}' 2>/dev/null)
-  local tmp; tmp=$(mktemp) || return 0
-  : > "$tmp"
-  for w in "${!NEW_TS[@]}"; do
-    printf '%s\t%s\t%s\n' "$w" "${NEW_TS[$w]}" "${NEW_SHA[$w]}" >> "$tmp"
-  done
   mv "$tmp" "$ACT_FILE"   # atomic; entries for dead panes are pruned
 }
 
@@ -520,6 +538,17 @@ cmd_peek() {
   tmux capture-pane -p -t "$SESSION:$pane" 2>/dev/null | tail -n "$lines"
 }
 
+cmd_outpost() {
+  local sub=${1:-}
+  [[ -n "$sub" ]] || die 1 "usage: worker.sh outpost <enroll|bootstrap|install|exec|status|pause|resume|transport|recover|revoke|uninstall> [args]"
+  case "$sub" in
+    enroll|bootstrap|install|exec|status|pause|resume|transport|cancel|recover|revoke|uninstall) ;;
+    *) die 1 "outpost: unknown operation '$sub'" ;;
+  esac
+  shift
+  outpost_cli outpost "$sub" "$@"
+}
+
 cmd_list() {
   local info; info=$(collect_panes) || true
   if [[ -z "$info" ]]; then
@@ -542,15 +571,22 @@ cmd_board() {
       *) die 1 "board: unknown option $a (try --json)" ;;
     esac
   done
-  local arena_tmp pane_tmp rc
-  arena_tmp=$(mktemp); pane_tmp=$(mktemp)
+  local arena_tmp pane_tmp outpost_tmp rc
+  arena_tmp=$(mktemp); pane_tmp=$(mktemp); outpost_tmp=$(mktemp)
   arena list > "$arena_tmp" 2>/dev/null || printf '[]\n' > "$arena_tmp"
   collect_panes > "$pane_tmp" || true
-  python3 - "$arena_tmp" "$pane_tmp" "$ROOT" "$MAX_WORKERS" "$as_json" <<'PYBOARD'
+  # The runtime status surface is safe for operator boards: it excludes
+  # installation credentials, private keys, and command output.
+  printf '{"installations":[]}\n' > "$outpost_tmp"
+  if [[ -S "$RUNTIME_STATE/broker.sock" || -f "$RUNTIME_STATE/runtime-state.sqlite3" ]]; then
+    outpost_cli outpost status > "$outpost_tmp" 2>/dev/null \
+      || printf '{"installations":[]}\n' > "$outpost_tmp"
+  fi
+  python3 - "$arena_tmp" "$pane_tmp" "$outpost_tmp" "$ROOT" "$MAX_WORKERS" "$as_json" <<'PYBOARD'
 import glob, json, os, re, sys, time
 
-arena_path, pane_path, root = sys.argv[1], sys.argv[2], sys.argv[3]
-max_workers, as_json = int(sys.argv[4]), sys.argv[5] == "1"
+arena_path, pane_path, outpost_path, root = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+max_workers, as_json = int(sys.argv[5]), sys.argv[6] == "1"
 
 def load_json(path, default):
     try:
@@ -558,6 +594,9 @@ def load_json(path, default):
             return json.load(fh)
     except Exception:
         return default
+
+outpost_payload = load_json(outpost_path, {"installations": []})
+outposts = outpost_payload.get("installations", []) if isinstance(outpost_payload, dict) else []
 
 # -- platform rows (arena list; unreachable platform degrades to empty) --------
 plat = {}
@@ -650,7 +689,8 @@ for c in codes:
 if as_json:
     print(json.dumps({"now": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                       "workers_alive": alive, "worker_cap": max_workers,
-                      "codes": rows}, ensure_ascii=False, separators=(",", ":")))
+                      "codes": rows, "outposts": outposts},
+                     ensure_ascii=False, separators=(",", ":")))
     raise SystemExit(0)
 
 # heartbeat to drive.log (=> docker logs): the commander boards every loop,
@@ -728,9 +768,34 @@ for i, r in enumerate(rows):
         r["latest"].ljust(5), panes_str(r["panes"]),
     ]
     print(" ".join(cells).rstrip())
+
+# -- infrastructure outposts -------------------------------------------------
+if outposts:
+    print(f"-- outposts={len(outposts)} (durable, outbound-only) --")
+    print("INSTALLATION       TARGET                 GEN SERVICE      CARRIER       LAST AUTH  JOBS")
+    for item in outposts[:12]:
+        runtime = item.get("runtime") or {}
+        last = runtime.get("last_authenticated_at")
+        last_s = time.strftime("%H:%M:%S", time.localtime(last)) if last else "never"
+        jobs = item.get("jobs") or []
+        pending = sum(1 for job in jobs if job.get("state") != "result")
+        carrier = runtime.get("last_contact_profile") or "/".join(item.get("transport_order") or [])
+        service = f"{item.get('desired_state', '?')}/{item.get('observed_state', '?')}"
+        cells = [
+            str(item.get("installation_id", "?"))[:18].ljust(18),
+            str(item.get("target", "?"))[:22].ljust(22),
+            str(item.get("generation", "?"))[:3].ljust(3),
+            service[:12].ljust(12),
+            carrier[:13].ljust(13),
+            last_s[:10].ljust(10),
+            f"{pending}/{len(jobs)}",
+        ]
+        print(" ".join(cells).rstrip())
+    if len(outposts) > 12:
+        print(f"... {len(outposts) - 12} more outposts (use: worker.sh outpost status)")
 PYBOARD
   rc=$?
-  rm -f "$arena_tmp" "$pane_tmp"
+  rm -f "$arena_tmp" "$pane_tmp" "$outpost_tmp"
   return "$rc"
 }
 
@@ -756,7 +821,10 @@ worker.sh — the commander's hands (one-shot subcommands; no main loop)
   msg   <pane> "<text>"              send-keys -l + Enter (never bracketed paste)
   peek  <pane> [lines=40]
   list                               <pane> alive|exited idle=<s> size=WxH since=<hh:mm>
-  board [--json]                     the war board (<100 lines)
+  outpost <op> [args]                authorized durable outpost control
+                                     ops: enroll bootstrap install exec status pause
+                                     resume transport cancel recover revoke uninstall
+  board [--json]                     the war board + durable outpost state
   hint  <code> "<text>"              append a [commander] hint fact to that graph
 exit codes: 0 ok | 1 generic error | 3 platform cap (max active) | 4 worker cap
 USAGE
@@ -768,6 +836,7 @@ case "${1:-}" in
   msg) shift; cmd_msg "$@" ;;
   peek) shift; cmd_peek "$@" ;;
   list) shift; cmd_list "$@" ;;
+  outpost) shift; cmd_outpost "$@" ;;
   board) shift; cmd_board "$@" ;;
   hint) shift; cmd_hint "$@" ;;
   help|-h|--help) usage; exit 0 ;;

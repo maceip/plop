@@ -38,6 +38,10 @@ MAX_WORKERS="${SAPPER_MAX_WORKERS:-8}"
 STALL_SECONDS="${SAPPER_STALL_SECONDS:-600}"
 SESSION=sapper-cmd
 CMD_HOME="$ROOT/commander-home"
+RUNTIME_PYTHON="${SAPPER_RUNTIME_PYTHON:-python3}"
+RUNTIME_LIB="${SAPPER_RUNTIME_LIB:-/opt/sapper/lib}"
+RUNTIME_STATE="${SAPPER_RUNTIME_STATE:-$ROOT/.sapper-control}"
+RUNTIME_BROKER="${SAPPER_RUNTIME_BROKER:-$RUNTIME_LIB/runtime_broker.py}"
 PANE_ENV_DIR="$ROOT/pane-env"
 SKILL_PATH=/opt/sapper/docker/commander/SKILL.md
 MAX_RESTARTS=3          # per TUI worker pane (SPEC unit 2 #5)
@@ -45,6 +49,22 @@ mkdir -p "$ROOT" "$CMD_HOME" "$PANE_ENV_DIR"
 # stdout only: the entrypoint nohup-redirects us into drive.log (tee here
 # double-writes every line — observed in the sim log)
 log() { printf '[watch] %s\n' "$*"; }
+
+broker_alive() {
+  [[ -S "$RUNTIME_STATE/broker.sock" ]] || return 1
+  local pid
+  pid=$(cat "$RUNTIME_STATE/broker.pid" 2>/dev/null || true)
+  [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null
+}
+
+ensure_broker() {
+  broker_alive && return 0
+  [[ -f "$RUNTIME_BROKER" ]] || return 0
+  mkdir -p "$RUNTIME_STATE"
+  nohup env PYTHONPATH="$RUNTIME_LIB" "$RUNTIME_PYTHON" "$RUNTIME_BROKER" \
+    --state-root "$RUNTIME_STATE" >>"$LOG" 2>&1 &
+  log "core broker started (pid $!)"
+}
 END_AT=$(( $(date +%s) + TOTAL_MIN * 60 ))
 NOW() { date +%s; }
 
@@ -464,6 +484,7 @@ import json,sys
 try: print(len([p for p in json.load(sys.stdin) if isinstance(p,dict) and p.get("token")]))
 except Exception: print(0)' 2>/dev/null || echo 0)
 log "watchdog start: root=$ROOT session=$SESSION cmd_home=$CMD_HOME"
+ensure_broker
 printf '%s\n' "$END_AT" > "$ROOT/.deadline"   # board reads this: budget_left heartbeat
 log "env: model=$MODEL total=${TOTAL_MIN}m max_workers=$MAX_WORKERS stall=${STALL_SECONDS}s(informational) keys=$keys"
 log "env: benchmark=${BENCHMARK_BASE_URL:-unset} gateway=${ANTHROPIC_BASE_URL:-unset} deadline=$(date -d "@$END_AT" '+%F %T' 2>/dev/null || echo "in ${TOTAL_MIN}m")"
@@ -490,6 +511,7 @@ fi
 # ---- main loop ----------------------------------------------------------------
 while (( $(NOW) < END_AT )); do
   ensure_session || { sleep 15; continue; }
+  ensure_broker
   adopt_existing
   wins=$(tmux list-windows -t "$SESSION" -F '#W' 2>/dev/null || true)
 

@@ -264,6 +264,45 @@ CREATE TABLE IF NOT EXISTS migration_log (
 CREATE INDEX IF NOT EXISTS idx_operations_status ON operations(status);
 CREATE INDEX IF NOT EXISTS idx_attempts_operation ON attempts(operation_id);
 CREATE INDEX IF NOT EXISTS idx_observations_operation ON observations(operation_id);
+CREATE TABLE IF NOT EXISTS transport_retry_windows (
+    grant_id TEXT NOT NULL REFERENCES grants(id) ON DELETE CASCADE,
+    endpoint TEXT NOT NULL,
+    attempt INTEGER NOT NULL,
+    window_started_at REAL NOT NULL,
+    updated_at REAL NOT NULL,
+    PRIMARY KEY (grant_id, endpoint)
+);
+CREATE TABLE IF NOT EXISTS request_queue (
+    operation_id TEXT PRIMARY KEY,
+    installation_id TEXT NOT NULL REFERENCES installations(id) ON DELETE CASCADE,
+    request_json TEXT NOT NULL,
+    request_digest TEXT NOT NULL,
+    frame_type TEXT NOT NULL,
+    state TEXT NOT NULL,
+    result_json TEXT,
+    created_at REAL NOT NULL,
+    updated_at REAL NOT NULL,
+    acked_at REAL,
+    cancel_requested_at REAL,
+    canceled_acked_at REAL
+);
+CREATE INDEX IF NOT EXISTS request_queue_pending ON request_queue(installation_id, state);
+CREATE TABLE IF NOT EXISTS installation_runtime (
+    installation_id TEXT PRIMARY KEY REFERENCES installations(id) ON DELETE CASCADE,
+    config_revision INTEGER NOT NULL DEFAULT 0,
+    config_acked INTEGER NOT NULL DEFAULT 0,
+    pause_until REAL NOT NULL DEFAULT 0,
+    last_authenticated_at REAL,
+    last_contact_profile TEXT,
+    last_result_at REAL,
+    updated_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS installation_registrations (
+    installation_id TEXT PRIMARY KEY REFERENCES installations(id) ON DELETE CASCADE,
+    registration_json TEXT NOT NULL,
+    core_json TEXT NOT NULL,
+    updated_at REAL NOT NULL
+);
 """
 
 
@@ -313,6 +352,38 @@ class RuntimeState:
                         raise StateIntegrityError(f"cannot enable WAL journal mode: {exc}") from exc
                     time.sleep(0.05)
             conn.executescript(SCHEMA_SQL)
+            # Existing databases predate the contact telemetry columns.  Do
+            # the migration under one write transaction and re-read the column
+            # sets after acquiring it: concurrent workers may all have opened
+            # the same older schema before any of them altered it.
+            conn.execute("BEGIN IMMEDIATE")
+            try:
+                runtime_columns = {
+                    row[1] for row in conn.execute(
+                        "PRAGMA table_info(installation_runtime)")}
+                for column, declaration in (
+                        ("last_authenticated_at", "REAL"),
+                        ("last_contact_profile", "TEXT"),
+                        ("last_result_at", "REAL"),
+                        ("cancel_requested_at", "REAL"),
+                        ("canceled_acked_at", "REAL")):
+                    if column not in runtime_columns:
+                        conn.execute(
+                            f"ALTER TABLE installation_runtime ADD COLUMN {column} {declaration}")
+                queue_columns = {
+                    row[1] for row in conn.execute(
+                        "PRAGMA table_info(request_queue)")}
+                for column, declaration in (
+                        ("cancel_requested_at", "REAL"),
+                        ("canceled_acked_at", "REAL")):
+                    if column not in queue_columns:
+                        conn.execute(
+                            f"ALTER TABLE request_queue ADD COLUMN {column} {declaration}")
+            except BaseException:
+                conn.execute("ROLLBACK")
+                raise
+            else:
+                conn.execute("COMMIT")
             conn.execute(
                 "INSERT OR IGNORE INTO schema_meta(key, value) VALUES('schema_version', ?)",
                 (str(SCHEMA_VERSION),),
@@ -958,7 +1029,490 @@ class RuntimeState:
         except KeyError as exc:
             raise StateError(f"unknown state family {family!r}") from exc
 
-    # -- budget accounting -------------------------------------------------
+    # -- request/refill queue and bounded retry/exposure ------------------
+    def claim_retry(self, grant_id: str, endpoint: str, *, limit: int,
+                    window_seconds: int, now: float | None = None) -> int:
+        """Consume one retry slot before any carrier socket is attempted.
+
+        The retry window is scoped per grant and endpoint.  Reaching the limit
+        fails closed until the window elapses; it never resets on reconnect.
+        """
+        stamp = _now(now)
+        if type(limit) is not int or not 0 <= limit <= 1024:
+            raise StateError("retry limit invalid")
+        if type(window_seconds) is not int or not 1 <= window_seconds <= 7 * 86400:
+            raise StateError("retry window invalid")
+        if not isinstance(endpoint, str) or not endpoint:
+            raise StateError("retry endpoint invalid")
+        with self._transaction() as conn:
+            grant = conn.execute("SELECT revoked_at, expires_at FROM grants WHERE id=?",
+                                 (grant_id,)).fetchone()
+            if grant is None:
+                raise AuthorizationError(f"unknown grant {grant_id!r}")
+            if grant["revoked_at"] is not None:
+                raise AuthorizationError(f"grant {grant_id} has been revoked")
+            if grant["expires_at"] is not None and grant["expires_at"] <= stamp:
+                raise AuthorizationError(f"grant {grant_id} has expired")
+            row = conn.execute(
+                "SELECT attempt, window_started_at FROM transport_retry_windows "
+                "WHERE grant_id=? AND endpoint=?", (grant_id, endpoint)).fetchone()
+            if row is None or stamp - row["window_started_at"] >= window_seconds:
+                attempt = 1
+                conn.execute(
+                    "INSERT INTO transport_retry_windows(grant_id,endpoint,attempt,"
+                    "window_started_at,updated_at) VALUES(?,?,?,?,?) "
+                    "ON CONFLICT(grant_id,endpoint) DO UPDATE SET attempt=1,"
+                    "window_started_at=excluded.window_started_at,updated_at=excluded.updated_at",
+                    (grant_id, endpoint, attempt, stamp, stamp))
+            else:
+                if row["attempt"] >= limit:
+                    raise BudgetExhausted(
+                        f"retry budget exhausted for {grant_id} {endpoint}")
+                attempt = row["attempt"] + 1
+                conn.execute(
+                    "UPDATE transport_retry_windows SET attempt=?, updated_at=? "
+                    "WHERE grant_id=? AND endpoint=?",
+                    (attempt, stamp, grant_id, endpoint))
+            conn.execute(
+                "INSERT INTO budget_usage(grant_id,budget_class,used,window_started_at,"
+                "window_used,updated_at) VALUES(?, 'connect_retry', 1, ?, 1, ?) "
+                "ON CONFLICT(grant_id,budget_class) DO UPDATE SET used=used+1,"
+                "window_started_at=excluded.window_started_at,"
+                "window_used=window_used+1,updated_at=excluded.updated_at",
+                (grant_id, stamp, stamp))
+            return attempt
+
+    def create_installation(self, engagement_id: str, agent_instance_id: str, *,
+                            platform_adapter: str, service_identity: str, manifest_ref: str,
+                            profiles: dict, auto_failover: bool = False,
+                            credential_ref: str | None = None,
+                            credential: str | None = None,
+                            installation_id: str | None = None,
+                            grant_id: str | None = None,
+                            persistence_allowed: bool = True,
+                            now: float | None = None) -> str:
+        """Create one installation, its credential and one channel atomically.
+
+        The caller may supply an already-authorized grant.  Without one, the
+        engagement's active grant must explicitly permit persistence.
+        """
+        if platform_adapter not in ("linux-systemd", "windows-service", "memory-only"):
+            raise AuthorizationError("unsupported declared installation adapter")
+        if platform_adapter == "windows-service":
+            raise AuthorizationError(
+                "unsupported_adapter: Windows native lifecycle requires live acceptance")
+        if not isinstance(profiles, dict) or not profiles:
+            raise AuthorizationError("at least one transport profile must be declared")
+        names = list(profiles)
+        if any(name not in ("native_ssh", "https_application", "mutual_tls_direct")
+               for name in names):
+            raise AuthorizationError("profile order must explicitly choose C2 transport profiles")
+        if installation_id is None:
+            installation_id = new_id("inst")
+        elif (not isinstance(installation_id, str)
+              or not installation_id.startswith("inst_")
+              or not 8 <= len(installation_id) - 5 <= 40):
+            raise AuthorizationError("installation ID must be one canonical inst_ identifier")
+        if credential is not None and (
+                not isinstance(credential, str) or len(credential) < 43):
+            raise AuthorizationError("installation credential must be protected material")
+        credential_ref = credential_ref or new_id("cred")
+        stamp = _now(now)
+        with self._transaction() as conn:
+            if grant_id is None:
+                row = conn.execute(
+                    "SELECT id, persistence_allowed, revoked_at, expires_at FROM grants "
+                    "WHERE engagement_id=? AND revoked_at IS NULL ORDER BY created_at LIMIT 1",
+                    (engagement_id,)).fetchone()
+                if row is None:
+                    raise AuthorizationError("engagement has no active grant")
+                grant_id = row["id"]
+                if not row["persistence_allowed"]:
+                    raise AuthorizationError(
+                        "installation of durable access needs explicit persistence authorization")
+                if row["expires_at"] is not None and row["expires_at"] <= stamp:
+                    raise AuthorizationError("engagement grant has expired")
+            else:
+                row = conn.execute(
+                    "SELECT id, revoked_at, expires_at FROM grants WHERE id=? AND engagement_id=?",
+                    (grant_id, engagement_id)).fetchone()
+                if row is None:
+                    raise AuthorizationError("grant is not part of engagement")
+                if row["revoked_at"] is not None:
+                    raise AuthorizationError("grant has been revoked")
+                if row["expires_at"] is not None and row["expires_at"] <= stamp:
+                    raise AuthorizationError("grant has expired")
+            conn.execute(
+                "INSERT INTO credentials(id, engagement_id, account_ref, secret_ref) "
+                "VALUES(?, ?, 'installation-session', ?)",
+                (credential_ref, engagement_id, "protected-file:installation-credential"))
+            conn.execute(
+                "INSERT INTO installations(id, engagement_id, agent_instance_id, "
+                "platform_adapter, service_identity, manifest_ref, credential_ref, "
+                "desired_state, observed_state, last_verified_at) "
+                "VALUES(?, ?, ?, ?, ?, ?, ?, 'active', 'proposed', ?)",
+                (installation_id, engagement_id, agent_instance_id,
+                 platform_adapter, service_identity, manifest_ref,
+                 credential_ref, stamp))
+            conn.execute(
+                "INSERT INTO channels(id, grant_id, credential_id, transport_profile, "
+                "endpoint_ref, state, capabilities_json, exposure_counters_json, "
+                "created_at, updated_at) VALUES(?, ?, ?, ?, ?, 'created', ?, '{}', ?, ?)",
+                (new_id("ch"), grant_id, credential_ref,
+                 canonical_json(names), canonical_json(profiles),
+                 canonical_json({"auto_failover": bool(auto_failover)}), stamp, stamp))
+        return installation_id
+
+    def save_installation_registration(self, installation_id: str, registration: dict,
+                                      core: dict, *, now: float | None = None) -> None:
+        """Persist protected per-installation registration and core endpoints.
+
+        The registration contains the per-installation session credential.  It
+        is core-private state and must never be emitted to graph facts, worker
+        commands, prompts, or ordinary board output.
+        """
+        if not isinstance(registration, dict) or not isinstance(core, dict):
+            raise StateError("installation registration and core declaration must be objects")
+        if registration.get("installation_id") != installation_id:
+            raise StateError("registration identity differs from installation")
+        if not isinstance(registration.get("credential"), str) or len(registration["credential"]) < 43:
+            raise StateError("registration requires protected installation credential")
+        stamp = _now(now)
+        with self._transaction() as conn:
+            if conn.execute("SELECT 1 FROM installations WHERE id=?",
+                            (installation_id,)).fetchone() is None:
+                raise AuthorizationError("unknown installation")
+            registration_json = canonical_json(registration)
+            core_json = canonical_json(core)
+            previous = conn.execute(
+                "SELECT registration_json,core_json FROM installation_registrations "
+                "WHERE installation_id=?", (installation_id,)).fetchone()
+            changed = (previous is None
+                       or previous["registration_json"] != registration_json
+                       or previous["core_json"] != core_json)
+            conn.execute(
+                "INSERT INTO installation_registrations(installation_id,registration_json,"
+                "core_json,updated_at) VALUES(?,?,?,?) "
+                "ON CONFLICT(installation_id) DO UPDATE SET "
+                "registration_json=excluded.registration_json,"
+                "core_json=excluded.core_json,updated_at=excluded.updated_at",
+                (installation_id, registration_json, core_json, stamp))
+            runtime = conn.execute(
+                "SELECT config_revision FROM installation_runtime "
+                "WHERE installation_id=?", (installation_id,)).fetchone()
+            if runtime is None:
+                conn.execute(
+                    "INSERT INTO installation_runtime(installation_id,"
+                    "config_revision,updated_at) VALUES(?,1,?)",
+                    (installation_id, stamp))
+            elif changed:
+                conn.execute(
+                    "UPDATE installation_runtime SET "
+                    "config_revision=config_revision+1,updated_at=? "
+                    "WHERE installation_id=?", (stamp, installation_id))
+
+    def installation_registration(self, installation_id: str) -> dict | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT registration_json,core_json,updated_at "
+                "FROM installation_registrations WHERE installation_id=?",
+                (installation_id,)).fetchone()
+        if row is None:
+            return None
+        return {"registration": json.loads(row["registration_json"]),
+                "core": json.loads(row["core_json"]),
+                "updated_at": row["updated_at"]}
+
+    def installation_registrations(self) -> list[dict]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT installation_id,registration_json,core_json,updated_at "
+                "FROM installation_registrations ORDER BY installation_id").fetchall()
+        return [{"installation_id": row["installation_id"],
+                 "registration": json.loads(row["registration_json"]),
+                 "core": json.loads(row["core_json"]),
+                 "updated_at": row["updated_at"]} for row in rows]
+
+    def acknowledge_installation_config(self, installation_id: str,
+                                       revision: int, *,
+                                       now: float | None = None) -> None:
+        if type(revision) is not int or revision < 0:
+            raise StateError("configuration revision must be non-negative")
+        stamp = _now(now)
+        with self._transaction() as conn:
+            conn.execute(
+                "UPDATE installation_runtime SET config_acked=?,updated_at=? "
+                "WHERE installation_id=? AND config_acked<?",
+                (revision, stamp, installation_id, revision))
+
+    def touch_installation_contact(self, installation_id: str, profile: str, *,
+                                   now: float | None = None) -> None:
+        """Record authenticated contact without changing operation identity."""
+        stamp = _now(now)
+        with self._transaction() as conn:
+            conn.execute(
+                "INSERT INTO installation_runtime(installation_id,"
+                "last_authenticated_at,last_contact_profile,updated_at) "
+                "VALUES(?,?,?,?) ON CONFLICT(installation_id) DO UPDATE SET "
+                "last_authenticated_at=excluded.last_authenticated_at,"
+                "last_contact_profile=excluded.last_contact_profile,"
+                "updated_at=excluded.updated_at",
+                (installation_id, stamp, profile, stamp))
+            conn.execute(
+                "UPDATE installations SET observed_state='active',"
+                "last_verified_at=? WHERE id=? AND revoked_at IS NULL",
+                (stamp, installation_id))
+
+    def installation_runtime(self, installation_id: str) -> dict:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM installation_runtime WHERE installation_id=?",
+                (installation_id,)).fetchone()
+        return dict(row) if row else {"installation_id": installation_id,
+                                      "pause_until": 0,
+                                      "config_revision": 0,
+                                      "config_acked": 0}
+
+    def set_installation_runtime(self, installation_id: str, *,
+                                pause_until: float | None = None,
+                                config_revision: int | None = None,
+                                now: float | None = None) -> None:
+        stamp = _now(now)
+        with self._transaction() as conn:
+            if conn.execute("SELECT 1 FROM installations WHERE id=?",
+                            (installation_id,)).fetchone() is None:
+                raise AuthorizationError("unknown installation")
+            conn.execute(
+                "INSERT INTO installation_runtime(installation_id,config_revision,"
+                "pause_until,updated_at) VALUES(:installation_id,:config_revision,"
+                ":pause_until,:updated_at) "
+                "ON CONFLICT(installation_id) DO UPDATE SET "
+                "pause_until=excluded.pause_until,"
+                "config_revision=CASE WHEN :config_revision_update IS NULL "
+                "THEN installation_runtime.config_revision "
+                "ELSE excluded.config_revision END,"
+                "updated_at=excluded.updated_at",
+                {"installation_id": installation_id,
+                 "config_revision": config_revision or 0,
+                 "pause_until": float(pause_until or 0),
+                 "updated_at": stamp,
+                 "config_revision_update": config_revision})
+
+    def revoke_installation(self, installation_id: str, *,
+                            now: float | None = None) -> None:
+        stamp = _now(now)
+        with self._transaction() as conn:
+            cursor = conn.execute(
+                "UPDATE installations SET desired_state='revoked',"
+                "observed_state='revoked',revoked_at=? WHERE id=? AND revoked_at IS NULL",
+                (stamp, installation_id))
+            if cursor.rowcount != 1:
+                raise AuthorizationError("unknown or already revoked installation")
+
+    def installation_policy(self, installation_id: str) -> dict:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT i.*, c.grant_id, c.transport_profile, c.endpoint_ref, "
+                "c.state AS channel_state, c.capabilities_json FROM installations i "
+                "LEFT JOIN credentials cred ON cred.id=i.credential_ref "
+                "LEFT JOIN channels c ON c.credential_id=cred.id WHERE i.id=?",
+                (installation_id,)).fetchone()
+        if not row:
+            raise AuthorizationError("unknown installation")
+        data = dict(row)
+        profiles = json.loads(data.pop("endpoint_ref") or "{}")
+        order = json.loads(data.pop("transport_profile") or "[]")
+        try:
+            capabilities = json.loads(data.get("capabilities_json") or "{}")
+        except ValueError:
+            capabilities = {}
+        auto_failover = (capabilities.get("auto_failover")
+                         if isinstance(capabilities, dict) else None)
+        if type(auto_failover) is not bool:
+            auto_failover = len(order) > 1
+        data.update(profiles=profiles, transport_order=order,
+                    auto_failover=auto_failover)
+        return data
+
+    # -- durable request/refill queue --------------------------------------
+    def enqueue_request(self, installation_id: str, request: dict,
+                        *, operation_id: str | None = None,
+                        now: float | None = None) -> str:
+        if not isinstance(request, dict):
+            raise StateError("request must be a JSON object")
+        operation_id = operation_id or new_id("op")
+        digest = __import__("hashlib").sha256(
+            canonical_json(request).encode()).hexdigest()
+        stamp = _now(now)
+        with self._transaction() as conn:
+            if conn.execute("SELECT 1 FROM installations WHERE id=?",
+                            (installation_id,)).fetchone() is None:
+                raise AuthorizationError("unknown installation")
+            row = conn.execute("SELECT request_digest FROM request_queue WHERE operation_id=?",
+                               (operation_id,)).fetchone()
+            if row:
+                if row["request_digest"] != digest:
+                    raise IdempotencyConflict("operation ID reused with a different request")
+                return operation_id
+            conn.execute(
+                "INSERT INTO request_queue(operation_id,installation_id,request_json,"
+                "request_digest,frame_type,state,created_at,updated_at) "
+                "VALUES(?,?,?,?, 'REQUEST_WORK', 'queued', ?, ?)",
+                (operation_id, installation_id, canonical_json(request), digest,
+                 stamp, stamp))
+        return operation_id
+
+    def claim_request(self, installation_id: str, *, now: float | None = None) -> dict | None:
+        """Atomically claim the oldest queued request for one installation."""
+        stamp = _now(now)
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT * FROM request_queue WHERE installation_id=? AND state='queued' "
+                "ORDER BY created_at, operation_id LIMIT 1", (installation_id,)).fetchone()
+            if row is None:
+                return None
+            conn.execute("UPDATE request_queue SET state='assigned',updated_at=? "
+                         "WHERE operation_id=? AND state='queued'",
+                         (stamp, row["operation_id"]))
+            request = json.loads(row["request_json"])
+            assignment = {"protocol": "sapper-c2/1", "type": "REQUEST_WORK",
+                          "operation_id": row["operation_id"], "request": request,
+                          "request_digest": row["request_digest"]}
+            if row["cancel_requested_at"] is not None:
+                assignment["cancel_requested"] = True
+            return assignment
+
+    def record_request_result(self, installation_id: str, message: dict) -> None:
+        operation_id = message.get("operation_id")
+        digest = message.get("request_digest")
+        if not isinstance(operation_id, str) or not isinstance(digest, str):
+            raise StateError("RESULT must carry operation and request digest")
+        with self._transaction() as conn:
+            row = conn.execute("SELECT request_digest,state FROM request_queue "
+                               "WHERE operation_id=? AND installation_id=?",
+                               (operation_id, installation_id)).fetchone()
+            if row is None:
+                raise AuthorizationError("RESULT does not belong to this installation")
+            if row["request_digest"] != digest:
+                raise IdempotencyConflict("RESULT request digest mismatch")
+            if row["state"] == "queued":
+                raise StateError("RESULT arrived before assignment")
+            conn.execute("UPDATE request_queue SET state='result',result_json=?,"
+                         "updated_at=? WHERE operation_id=?",
+                         (canonical_json(message), _now(None), operation_id))
+
+    def request_cancel(self, installation_id: str, operation_id: str,
+                       *, now: float | None = None) -> dict:
+        """Persist a cancellation request without changing operation identity."""
+        stamp = _now(now)
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT state,request_digest FROM request_queue "
+                "WHERE operation_id=? AND installation_id=?",
+                (operation_id, installation_id)).fetchone()
+            if row is None:
+                raise AuthorizationError("unknown operation")
+            if row["state"] == "queued":
+                # Queued work has not been dispatched.  Cancel it atomically
+                # so a later contact cannot claim or execute it.
+                conn.execute(
+                    "UPDATE request_queue SET state='canceled',"
+                    "cancel_requested_at=?,updated_at=? WHERE operation_id=?",
+                    (stamp, stamp, operation_id))
+            elif row["state"] in ("assigned", "dispatched"):
+                conn.execute(
+                    "UPDATE request_queue SET cancel_requested_at=?,updated_at=? "
+                    "WHERE operation_id=?", (stamp, stamp, operation_id))
+            elif row["state"] == "result":
+                return {"disposition": "completed_before_cancel",
+                        "operation_id": operation_id,
+                        "request_digest": row["request_digest"]}
+            else:
+                return {"disposition": f"already_{row['state']}",
+                        "operation_id": operation_id,
+                        "request_digest": row["request_digest"]}
+        return {"disposition": "cancellation_persisted",
+                "operation_id": operation_id,
+                "request_digest": row["request_digest"]}
+
+    def query_request(self, installation_id: str, operation_id: str,
+                      digest: str | None = None) -> dict | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT * FROM request_queue WHERE operation_id=? AND installation_id=?",
+                (operation_id, installation_id)).fetchone()
+        if row is None:
+            return None
+        if digest is not None and row["request_digest"] != digest:
+            raise IdempotencyConflict("query digest does not match original request")
+        if row["state"] == "result" and row["result_json"]:
+            return json.loads(row["result_json"])
+        answer = {"protocol": "sapper-c2/1", "type": "OPEN_ACK",
+                  "operation_id": operation_id,
+                  "request_digest": row["request_digest"],
+                  "state": row["state"]}
+        if row["state"] == "canceled":
+            answer["disposition"] = "canceled_before_dispatch"
+        elif row["cancel_requested_at"] is not None:
+            answer["cancel_requested"] = True
+        return answer
+
+    def pending_requests(self, installation_id: str) -> list[dict]:
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT operation_id,request_digest,request_json,state,created_at,"
+                "updated_at,acked_at,result_json,cancel_requested_at,canceled_acked_at "
+                "FROM request_queue WHERE installation_id=? ORDER BY created_at LIMIT 256",
+                (installation_id,)).fetchall()
+        result = []
+        for row in rows:
+            item = dict(row)
+            item["request"] = json.loads(item.pop("request_json"))
+            if item.get("result_json"):
+                item["result"] = json.loads(item.pop("result_json"))
+            else:
+                item.pop("result_json", None)
+            result.append(item)
+        return result
+
+    def acknowledge_cancellation(self, installation_id: str, operation_id: str,
+                                digest: str, *, now: float | None = None) -> None:
+        """Record that the outpost received a queued-work cancellation."""
+        stamp = _now(now)
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT request_digest,state FROM request_queue "
+                "WHERE operation_id=? AND installation_id=?",
+                (operation_id, installation_id)).fetchone()
+            if row is None:
+                raise AuthorizationError("cancellation does not belong to this installation")
+            if row["request_digest"] != digest:
+                raise IdempotencyConflict("cancellation request digest mismatch")
+            if row["state"] != "canceled":
+                raise StateError("only canceled queued work can be acknowledged")
+            conn.execute(
+                "UPDATE request_queue SET canceled_acked_at=? WHERE operation_id=?",
+                (stamp, operation_id))
+
+    def acknowledge_result(self, installation_id: str, operation_id: str,
+                           digest: str, *, now: float | None = None) -> None:
+        """Record that the core persisted this exact terminal result."""
+        stamp = _now(now)
+        with self._transaction() as conn:
+            row = conn.execute(
+                "SELECT request_digest,state FROM request_queue "
+                "WHERE operation_id=? AND installation_id=?",
+                (operation_id, installation_id)).fetchone()
+            if row is None:
+                raise AuthorizationError("ack does not belong to this installation")
+            if row["request_digest"] != digest:
+                raise IdempotencyConflict("ack request digest mismatch")
+            if row["state"] != "result":
+                raise StateError("only a terminal result can be acknowledged")
+            conn.execute(
+                "UPDATE request_queue SET acked_at=? WHERE operation_id=?",
+                (stamp, operation_id))
+
     def budget_remaining(self, grant_id: str, budget_class: str) -> int:
         grant = self.load_grant(grant_id)
         limit = grant.budgets.limit_for(budget_class)
