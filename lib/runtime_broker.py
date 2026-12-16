@@ -28,7 +28,7 @@ from runtime_channel import (
 )
 from runtime_requests import CoreRequestHandler
 from runtime_ssh import SSHGateway
-from runtime_state import RuntimeState, StateError
+from runtime_state import LeaseError, RuntimeState, StateError
 from runtime_transports import TlsHeadend
 
 MAX_CONTROL_BYTES = 128 * 1024
@@ -72,6 +72,12 @@ class CoreBroker:
         self._server = None
         self._thread = None
         self._running = False
+        # Work-order G: tmux pane lifetime is not authority.  Workers hold a
+        # durable lease/fence for an engagement; every mutation must present
+        # the current fence.  Pane death leaves the lease to be adopted by a
+        # replacement, so remote work is not duplicated.
+        self.worker_leases = {}
+        self.worker_ttl = 900
 
     # -- installation registry --------------------------------------------
     def _registration(self, installation_id):
@@ -240,6 +246,116 @@ class CoreBroker:
         raise C2Error("TLS installation is not declared for this carrier")
 
     # -- local control -----------------------------------------------------
+    def worker_scope(self, owner_id):
+        """Return the engagement a worker currently holds, if any."""
+        entry = self.worker_leases.get(owner_id)
+        if entry is None:
+            return None
+        return entry["engagement_id"]
+
+    def worker_fence(self, owner_id, engagement_id, fence_token):
+        """Validate that ``owner_id`` holds the current worker lease."""
+        entry = self.worker_leases.get(owner_id)
+        if entry is None or entry["engagement_id"] != engagement_id:
+            raise BrokerError("worker has no active engagement lease")
+        if entry["fence_token"] != fence_token:
+            raise LeaseError("stale worker fence")
+        self.state.check_lease(owner_id, engagement_id, fence_token)
+        return entry
+
+    def acquire_worker_lease(self, message):
+        owner = message.get("owner_id")
+        engagement_id = message.get("engagement_id")
+        if not isinstance(owner, str) or not owner:
+            raise BrokerError("worker lease requires owner_id")
+        if not isinstance(engagement_id, str) or not engagement_id:
+            raise BrokerError("worker lease requires engagement_id")
+        # A replacement worker must prove the prior owner is gone before it
+        # can adopt the same engagement; the state fence makes the old owner
+        # stale, so a zombie pane cannot mutate access.
+        previous = self.worker_leases.get(owner)
+        if previous and previous["engagement_id"] != engagement_id:
+            raise BrokerError("worker already holds a different engagement")
+        fence = self.state.acquire_lease(
+            owner, engagement_id,
+            ttl_seconds=int(message.get("ttl_seconds", self.worker_ttl)))
+        self.worker_leases[owner] = {
+            "engagement_id": engagement_id,
+            "fence_token": fence,
+            "pane": message.get("pane"),
+            "acquired_at": time.time(),
+        }
+        self.journal_record("worker.lease.acquire", {
+            "owner_id": owner, "engagement_id": engagement_id,
+            "fence_token": fence, "pane": message.get("pane"),
+        })
+        return {"type": "WORKER_LEASE", "owner_id": owner,
+                "engagement_id": engagement_id, "fence_token": fence,
+                "ttl_seconds": int(message.get("ttl_seconds", self.worker_ttl))}
+
+    def heartbeat_worker_lease(self, message):
+        owner = message.get("owner_id")
+        engagement_id = message.get("engagement_id")
+        fence_token = message.get("fence_token")
+        self.worker_fence(owner, engagement_id, fence_token)
+        entry = self.worker_leases[owner]
+        new_fence = self.state.acquire_lease(
+            owner, engagement_id,
+            ttl_seconds=int(message.get("ttl_seconds", self.worker_ttl)))
+        entry["fence_token"] = new_fence
+        entry["heartbeat_at"] = time.time()
+        return {"type": "WORKER_HEARTBEAT", "owner_id": owner,
+                "engagement_id": engagement_id, "fence_token": new_fence}
+
+    def release_worker_lease(self, message):
+        owner = message.get("owner_id")
+        engagement_id = message.get("engagement_id")
+        fence_token = message.get("fence_token")
+        self.worker_fence(owner, engagement_id, fence_token)
+        self.state.release_lease(owner, engagement_id, fence_token)
+        self.worker_leases.pop(owner, None)
+        self.journal_record("worker.lease.release", {
+            "owner_id": owner, "engagement_id": engagement_id,
+            "fence_token": fence_token,
+        })
+        return {"type": "WORKER_RELEASED", "owner_id": owner,
+                "engagement_id": engagement_id}
+
+    def transfer_worker_lease(self, message):
+        """Replacement worker adopts the prior worker's engagement lease."""
+        old_owner = message.get("owner_id")
+        new_owner = message.get("new_owner_id")
+        engagement_id = message.get("engagement_id")
+        old_fence = message.get("fence_token")
+        if not isinstance(new_owner, str) or not new_owner:
+            raise BrokerError("replacement owner_id required")
+        self.worker_fence(old_owner, engagement_id, old_fence)
+        # Acquiring under the new owner increments the same engagement fence,
+        # which makes the old pane stale even if it is still alive.
+        fence = self.state.acquire_lease(
+            new_owner, engagement_id,
+            ttl_seconds=int(message.get("ttl_seconds", self.worker_ttl)))
+        self.worker_leases[new_owner] = {
+            "engagement_id": engagement_id, "fence_token": fence,
+            "pane": message.get("pane"),
+            "adopted_from": old_owner, "acquired_at": time.time(),
+        }
+        self.worker_leases.pop(old_owner, None)
+        self.journal_record("worker.lease.transfer", {
+            "owner_id": new_owner, "previous_owner": old_owner,
+            "engagement_id": engagement_id, "fence_token": fence,
+        })
+        return {"type": "WORKER_TRANSFERRED", "owner_id": new_owner,
+                "previous_owner": old_owner,
+                "engagement_id": engagement_id, "fence_token": fence}
+
+    def journal_record(self, event, payload):
+        # Keep lease transitions in the same bounded journal as the broker.
+        self.state.record_observation(
+            source="runtime_broker",
+            structured={"event": event, **payload},
+            safety_label="redacted")
+
     def status(self):
         installations = []
         for record in self.state.installation_registrations():
@@ -262,6 +378,10 @@ class CoreBroker:
                              if k.startswith(installation_id + ":")},
             })
         return {"protocol": "sapper-broker/1", "installations": installations,
+                "worker_leases": [
+                    {"owner_id": owner, **entry}
+                    for owner, entry in sorted(self.worker_leases.items())
+                ],
                 "headends": {
                     "ssh": [list(key) for key in self.ssh_gateways],
                     "tls": [list(key) for key in self.tls_headends],
@@ -273,6 +393,18 @@ class CoreBroker:
         kind = message.get("type")
         if kind == "STATUS":
             return {"type": "STATUS", **self.status()}
+        if kind == "WORKER_LEASE":
+            return self.acquire_worker_lease(message)
+        if kind == "WORKER_HEARTBEAT":
+            return self.heartbeat_worker_lease(message)
+        if kind == "WORKER_RELEASE":
+            return self.release_worker_lease(message)
+        if kind == "WORKER_TRANSFER":
+            return self.transfer_worker_lease(message)
+        if kind == "WORKER_FENCE":
+            return {"type": "WORKER_FENCE", **self.worker_fence(
+                message.get("owner_id"), message.get("engagement_id"),
+                message.get("fence_token"))}
         if kind == "CONFIG":
             installation_id = message.get("installation_id")
             record = self._registration(installation_id)
@@ -286,6 +418,11 @@ class CoreBroker:
         if kind == "ENQUEUE":
             installation_id = message.get("installation_id")
             request = message.get("request")
+            if message.get("owner_id") is not None:
+                self.worker_fence(
+                    message.get("owner_id"),
+                    message.get("engagement_id"),
+                    message.get("fence_token"))
             operation_id = self.state.enqueue_request(
                 installation_id, request,
                 operation_id=message.get("operation_id"))

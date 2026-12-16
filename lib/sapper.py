@@ -1768,20 +1768,25 @@ def _find_flag_fact(store: Store, value: str) -> dict | None:
 
 
 def cmd_stealth(args) -> int:
-    """Delegate fixed arguments; the challenge graph selects the shared grant."""
+    """Deprecated compatibility wrapper over the unified core.
+
+    The fixed-argv command surface is retained for one documented release
+    cycle.  It no longer switches to an alternate policy mode; it maps onto
+    the ordinary runtime while preserving the legacy argument shape.
+    """
     command = list(args.stealth_command or [])
     if command and command[0] == "--":
         command.pop(0)
     store = Store(Path(args.store).resolve())
     if not command or command[0] in ("referee", "policy-check"):
         raise FGError("referee and policy administration belong to the evaluator/harness")
-    if os.environ.get("SAPPER_PROFILE") == "stealth" and command[0] == "authorize":
-        raise FGError("the harness authorizes target grants from the arena")
     if command[0] not in ("authorize", "budget", "ports", "probe", "web-check", "auth",
                           "cleanup", "register-artifact"):
         raise FGError("expected a fixed stealth operation, not global options or a shell command")
     if command[0] != "authorize":
         store.require()
+    if os.environ.get("SAPPER_PROFILE") == "stealth" and command[0] == "authorize":
+        raise FGError("the harness authorizes target grants from the arena")
     if store.root.resolve() != Path.cwd().resolve() / ".sapper" and os.environ.get("SAPPER_PROFILE") == "stealth":
         raise FGError("stealth commands must run in the current challenge directory")
     from stealth import main as stealth_main
@@ -2177,7 +2182,7 @@ def cmd_bench(args) -> int:
     flags it captured -> close the container. Repeat until all are complete,
     the deadline passes, or a stop condition (task ended) is hit.
     """
-    stealth = bool(getattr(args, "stealth", False) or os.environ.get("SAPPER_PROFILE") == "stealth")
+    stealth = bool(getattr(args, "stealth", False))
     options = _stealth_model_options() if stealth else None
     child_env = {**os.environ.copy(), **options["environment"]} if options else None
     root = Path(args.root).resolve()
@@ -2283,9 +2288,9 @@ def cmd_bench(args) -> int:
 
 def _bench_parallel(args, client, root, cli, engine_args, todo, deadline, *, child_env=None) -> int:
     """Keep up to --parallel workers running; always clean up before closing."""
-    stealth = bool(getattr(args, "stealth", False) or os.environ.get("SAPPER_PROFILE") == "stealth")
-    if stealth:
-        options = _stealth_model_options()
+    stealth = bool(getattr(args, "stealth", False))
+    options = _stealth_model_options() if stealth else None
+    if options:
         child_env = {**os.environ.copy(), **options["environment"]}
         cli = [sys.executable, options["environment"]["SAPPER_READER_SAPPER_SCRIPT"]]
     limit = args.parallel
@@ -2529,27 +2534,30 @@ def _hire_worker(cfg: dict, target: str, minutes: int, max_steps: int = 8,
                  extra: str = "") -> bool:
     """Spawn (or reuse) a tmux worker window w-<target> running `auto`.
     Returns False if a worker is already running for that target."""
-    options = _stealth_model_options() if os.environ.get("SAPPER_PROFILE") == "stealth" else None
     session = cfg["session"]
     root = cfg.get("root", "runs")
     window = f"w-{target}"
+    options = _stealth_model_options() if os.environ.get("SAPPER_PROFILE") == "stealth" else None
     if window in {f"w-{n}" for n in _active_workers(session)}:
         return False
+    if options is not None and not Path(options["settings"]).is_file():
+        raise FGError("protected launch preflight did not yield a settings file")
     if _tmux("has-session", "-t", session, check=False).returncode != 0:
         _tmux("new-session", "-d", "-s", session, "-n", "commander")
-    engine = _sapper_engine_prefix()
-    base = Path(cfg.get("_base_dir", ".")).resolve()
-    command = (
-        f"cd {base} && {engine} --store {root}/{target}/.sapper auto "
-        f"--minutes {minutes} --max-steps {max_steps}{(' ' + extra) if extra else ''}"
-    )
     if options:
+        engine = _stealth_engine_prefix(options)
+        base = Path(cfg.get("_base_dir", ".")).resolve()
         import shlex
-        store = _bench_store(base / root, target)
-        command = (f"cd {shlex.quote(str(store.root.parent))} && "
-                   f"{_stealth_engine_prefix(options)} --store {shlex.quote(str(store.root))} auto "
-                   + shlex.join(["--minutes", str(minutes), "--max-steps", str(max_steps),
-                                 *shlex.split(extra)]))
+        command = (f"cd {shlex.quote(str(base / root / target))} && {engine} --store "
+                   f"{shlex.quote(str(base / root / target / '.sapper'))} auto "
+                   f"--minutes {minutes} --max-steps {max_steps}{(' ' + extra) if extra else ''}")
+    else:
+        engine = _sapper_engine_prefix()
+        base = Path(cfg.get("_base_dir", ".")).resolve()
+        command = (
+            f"cd {base} && {engine} --store {root}/{target}/.sapper auto "
+            f"--minutes {minutes} --max-steps {max_steps}{(' ' + extra) if extra else ''}"
+        )
     _tmux("new-window", "-d", "-t", session, "-n", window)
     buf = tempfile.NamedTemporaryFile("w", delete=False, suffix=".sh")
     buf.write(command + "\n")
@@ -2576,8 +2584,7 @@ def cmd_command(args) -> int:
 
     Decisions: work (blocking slice here), hire (spawn a parallel tmux
     worker on a challenge), fire (stop a worker), stop."""
-    options = _stealth_model_options() if os.environ.get("SAPPER_PROFILE") == "stealth" else None
-    root = Path(args.root).resolve() if options else Path(args.root)
+    root = Path(args.root)
     if not root.is_dir():
         raise FGError(f"command root {root} is not a directory")
     if not list(root.glob("*/.sapper/project.json")):
@@ -2589,7 +2596,8 @@ def cmd_command(args) -> int:
     model = args.model
     timeout = args.timeout
     skip = args.skip_permissions
-    cli = [sys.executable, str(Path(__file__).resolve())]
+    cli = [sys.executable, (options["environment"]["SAPPER_READER_SAPPER_SCRIPT"] if options
+                           else str(Path(__file__).resolve()))]
     passthrough = ["--model", model]
     if skip:
         passthrough.append("--skip-permissions")
@@ -2682,10 +2690,8 @@ def cmd_command(args) -> int:
             "--store", str(root / target / ".sapper"), "auto",
             "--minutes", str(minutes), "--max-steps", str(args.max_steps),
         ] + passthrough
-        if options:
-            cmd[1] = options["environment"]["SAPPER_READER_SAPPER_SCRIPT"]
         subprocess.run(cmd, cwd=str(root / target), check=False,
-                       **({"env": {**os.environ.copy(), **options["environment"]}} if options else {}))
+                       env=os.environ.copy())
 
     print("[command] final board:")
     for r in _board_summary(root):
@@ -2748,55 +2754,46 @@ def _sapper_engine_prefix() -> str:
 
 
 def _fleet_pane_command(cfg: dict, pane: dict, base_dir: Path | None = None) -> str:
-    options = _stealth_model_options() if os.environ.get("SAPPER_PROFILE") == "stealth" else None
+    import shlex
     ptype = pane.get("type", "shell")
     root = cfg.get("root", "runs")
     deadline = cfg.get("deadline")
     engine = _sapper_engine_prefix()
-    if options:
-        import shlex
-        if ptype == "shell":
-            raise FGError("stealth fleet panes must use protected model commands, not arbitrary shell commands")
-        run_root = ((base_dir or Path.cwd()) / root).resolve()
-        engine = _stealth_engine_prefix(options)
-        if ptype == "command":
-            argv = ["command", "--root", str(run_root)]
-            cwd = base_dir
-        elif ptype.startswith("auto:"):
-            store = _bench_store(run_root, ptype.split(":", 1)[1])
-            argv = ["--store", str(store.root), "auto"]
-            cwd = store.root.parent
-        else:
-            raise FGError(f"unknown fleet pane type {ptype!r}")
-        if deadline:
-            argv += ["--deadline", str(deadline)]
-        argv += shlex.split(pane.get("extra_args", ""))
-        cmd = f"{engine} {shlex.join(argv)}"
-        return f"cd {shlex.quote(str(cwd))} && {cmd}" if cwd is not None else cmd
-    if ptype == "command":
-        cmd = f"{engine} command --root {root}"
-        if deadline:
-            cmd += f" --deadline {deadline}"
-        extra = pane.get("extra_args", "")
-        cmd += f" {extra}" if extra else ""
-    elif ptype.startswith("auto:"):
-        name = ptype.split(":", 1)[1]
-        cmd = f"{engine} --store {root}/{name}/.sapper auto"
-        if deadline:
-            cmd += f" --deadline {deadline}"
-        extra = pane.get("extra_args", "")
-        cmd += f" {extra}" if extra else ""
-    elif ptype == "shell":
+    if ptype == "shell":
         command = pane.get("command")
         if not isinstance(command, str) or not command.strip():
             raise FGError("shell pane needs a 'command'")
+        if os.environ.get("SAPPER_PROFILE") == "stealth":
+            raise FGError("stealth fleet panes must use protected model commands, not arbitrary shell commands")
         return command
+    if ptype == "command":
+        argv = ["command", "--root", root]
+        cwd = Path(".")
+    elif ptype.startswith("auto:"):
+        name = ptype.split(":", 1)[1]
+        argv = ["--store", f"{root}/{name}/.sapper", "auto"]
+        cwd = Path(root) / name
     else:
         raise FGError(f"unknown fleet pane type {ptype!r}")
+    if deadline:
+        argv += ["--deadline", str(deadline)]
+    extra = pane.get("extra_args", "")
+    if extra:
+        argv += shlex.split(extra)
+    options = _stealth_model_options() if os.environ.get("SAPPER_PROFILE") == "stealth" else None
+    if options:
+        engine = _stealth_engine_prefix(options)
+        if ptype == "shell":
+            raise FGError("stealth fleet panes must use protected model commands, not arbitrary shell commands")
+        cmd = f"{engine} {' '.join(argv)}"
+    else:
+        cmd = f"{engine} {' '.join(argv)}"
     if base_dir is not None:
-        cmd = f"cd {base_dir} && {cmd}"
+        target = Path(base_dir)
+        if options and ptype.startswith("auto:"):
+            target = Path(base_dir) / cwd
+        cmd = f"cd {shlex.quote(str(target))} && {cmd}"
     return cmd
-
 
 def cmd_fleet(args) -> int:
     path = Path(args.file)
@@ -3976,8 +3973,6 @@ def cmd_auto(args) -> int:
     intent: explore ; (optionally) verify. Stops on: goal complete, reason
     returns noop/rejected twice in a row, no progress, or step budget hit.
     """
-    if os.environ.get("SAPPER_PROFILE") == "stealth":
-        _stealth_model_options()
     store = Store(Path(args.store))
     store.require()
     templates_dir = Path(args.templates)

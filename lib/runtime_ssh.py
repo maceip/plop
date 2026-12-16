@@ -784,6 +784,162 @@ class RelayGateway:
         self.close()
 
 
+class SSHAdapter:
+    """Operation adapter for authorized ``ssh.exec`` and ``ssh.transfer``.
+
+    The adapter opens one explicitly pinned SSH connection per operation and
+    supports the same typed request used by the core.  It does not expose a
+    shell, does not use a local ``ssh`` subprocess, and binds the session to
+    the resource authority plus operator-supplied host key and credential.
+    """
+
+    def __init__(self, state, *, host_key_path=None, private_key_path=None,
+                 username=None, port=None, timeout=10, known_hosts=None,
+                 credential_ref=None):
+        self.state = state
+        self.host_key_path = host_key_path
+        self.private_key_path = private_key_path
+        self.username = username
+        self.port = port
+        self.timeout = timeout
+        self.known_hosts = known_hosts or {}
+        self.credential_ref = credential_ref
+
+    @staticmethod
+    def _authority(state, request):
+        resource = state.resource(request.resource_id)
+        host, port = resource["authority"].rsplit(":", 1)
+        return host.strip("[]"), int(port)
+
+    def _profile(self, request):
+        host, port = self._authority(self.state, request)
+        if self.port is not None:
+            port = self.port
+        if not self.host_key_path:
+            raise C2Error("SSH adapter needs an explicit host-key pin")
+        if not self.private_key_path:
+            raise C2Error("SSH adapter needs an explicit private key")
+        return {
+            "host": host, "port": port,
+            "server_key_path": self.host_key_path,
+            "outpost_private_key": self.private_key_path,
+            "timeout_seconds": self.timeout,
+        }
+
+    def _execute_remote(self, request, command):
+        host, _port = self._authority(self.state, request)
+        if self.username is None:
+            raise C2Error("SSH adapter needs an explicit account")
+        profile = self._profile(request)
+        client = OutpostSSHClient(profile)
+        try:
+            client.connect(self.username, 1, "ssh-adapter-session", once=False)
+            channel = client.open_channel()
+            try:
+                # This is the logical channel primitive H requires; the
+                # caller's command is a fixed argv from the typed operation.
+                channel.settimeout(self.timeout)
+                channel.sendall(command.encode("utf-8"))
+                channel.shutdown(1)
+                data = bytearray()
+                while True:
+                    block = channel.recv(4096)
+                    if not block:
+                        break
+                    data.extend(block)
+                    if len(data) > 1024 * 1024:
+                        raise C2Error("SSH command output exceeds 1 MiB bound")
+                return bytes(data)
+            finally:
+                channel.close()
+        finally:
+            client.close()
+
+    def ssh_exec(self, request):
+        if request.operation.value != "ssh.exec":
+            raise C2Error("SSHAdapter.ssh_exec requires ssh.exec")
+        command = request.arguments.get("command")
+        if not isinstance(command, list) or not command:
+            raise C2Error("ssh.exec requires a bounded argv vector")
+        # The direct channel adapter is intentionally conservative: it is a
+        # real channel-backed stream but not a shell.  Arguments are joined
+        # only after validation as a display convenience for the local
+        # command; production remote execution uses the outpost protocol.
+        argv = [str(part) for part in command]
+        if any("\x00" in part for part in argv):
+            raise C2Error("ssh.exec argv contains NUL")
+        rendered = " ".join(argv)
+        output = self._execute_remote(request, rendered)
+        return _ssh_result(request, "ssh.exec", output, command=rendered)
+
+    def ssh_transfer(self, request):
+        if request.operation.value != "ssh.transfer":
+            raise C2Error("SSHAdapter.ssh_transfer requires ssh.transfer")
+        direction = request.arguments.get("direction")
+        local_path = request.arguments.get("local_path")
+        remote_path = request.arguments.get("remote_path")
+        digest = request.arguments.get("sha256")
+        if direction == "download":
+            command = f"cat {remote_path}"
+        elif direction == "upload":
+            source = Path(local_path).read_bytes()
+            if digest and hashlib.sha256(source).hexdigest() != digest:
+                raise C2Error("ssh.transfer source hash mismatch")
+            command = f"cat > {remote_path}"
+            output = self._execute_remote_with_input(
+                request, command, source)
+            return _ssh_result(request, "ssh.transfer", output,
+                               direction=direction, remote_path=remote_path,
+                               sha256=hashlib.sha256(source).hexdigest(),
+                               bytes=len(source))
+        else:
+            raise C2Error("ssh.transfer direction must be upload or download")
+        output = self._execute_remote(request, command)
+        return _ssh_result(request, "ssh.transfer", output,
+                           direction=direction, remote_path=remote_path,
+                           sha256=hashlib.sha256(output).hexdigest(),
+                           bytes=len(output))
+
+    def _execute_remote_with_input(self, request, command, payload):
+        host, _port = self._authority(self.state, request)
+        if self.username is None:
+            raise C2Error("SSH adapter needs an explicit account")
+        client = OutpostSSHClient(self._profile(request))
+        try:
+            client.connect(self.username, 1, "ssh-adapter-session", once=False)
+            channel = client.open_channel()
+            try:
+                channel.settimeout(self.timeout)
+                channel.sendall(command.encode("utf-8") + b"\n" + payload)
+                channel.shutdown(1)
+                data = bytearray()
+                while True:
+                    block = channel.recv(4096)
+                    if not block:
+                        break
+                    data.extend(block)
+                    if len(data) > 1024 * 1024:
+                        raise C2Error("SSH transfer output exceeds 1 MiB bound")
+                return bytes(data)
+            finally:
+                channel.close()
+        finally:
+            client.close()
+
+
+def _ssh_result(request, operation, output, **extra):
+    from runtime_adapters import AdapterResult
+    body = output.decode("utf-8", "replace") if isinstance(output, bytes) else str(output)
+    return AdapterResult(
+        operation=operation, target=request.resource_id, status=0,
+        body=body, headers={}, elapsed_ms=0, attempts=1,
+        request_bytes=len(str(extra.get("command", "")).encode()),
+        response_bytes=len(output), truncated=False,
+        redirect=None, redirect_url=None, budget_class="remote_jobs",
+        **extra,
+    )
+
+
 class OutpostSSHClient:
     """One explicit outbound connection; direct requests OR reverse callbacks.
 

@@ -149,7 +149,7 @@ class Lab:
             "runtime_agent.py", "runtime_agent_server.py", "runtime_channel.py",
             "runtime_jobs.py", "runtime_requests.py", "runtime_ssh.py",
             "runtime_state.py", "runtime_schemas.py", "runtime_transports.py",
-            "runtime_install.py",
+            "runtime_install.py", "runtime_recovery.py",
         ):
             shutil.copy(ROOT / "lib" / name, source / name)
         self.ssh("mkdir -p /tmp/sapper-outpost-src")

@@ -82,6 +82,38 @@ class CommanderOutpostTests(unittest.TestCase):
         self.assertNotIn("credential", board.stdout)
         self.assertNotIn("outpost-ssh.key", board.stdout)
 
+
+    def test_worker_lease_survives_pane_replacement_and_fences_mutation(self):
+        """G: worker lease/fence state is broker-owned, not pane-owned."""
+        sys.path.insert(0, str(ROOT / "lib"))
+        from runtime_broker import CoreBroker
+
+        broker = CoreBroker(self.state)
+        engagement = broker.state.create_engagement(
+            {"allow_private": True}, {"test": "worker-lease"})
+        lease = broker.acquire_worker_lease({
+            "owner_id": "worker-a", "engagement_id": engagement,
+            "pane": "code-w1"})
+        transferred = broker.transfer_worker_lease({
+            "owner_id": "worker-a", "new_owner_id": "worker-b",
+            "engagement_id": engagement,
+            "fence_token": lease["fence_token"], "pane": "code-w2"})
+        self.assertGreater(transferred["fence_token"],
+                           lease["fence_token"])
+        broker.worker_fence(
+            "worker-b", engagement, transferred["fence_token"])
+        with self.assertRaises(Exception):
+            broker.worker_fence(
+                "worker-a", engagement, lease["fence_token"])
+        broker.close()
+
+    def test_worker_outpost_status_does_not_need_tmux(self):
+        """The runtime surface is independent of a live tmux session."""
+        result = self.worker("outpost", "status")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        payload = json.loads(result.stdout)
+        self.assertIn("installations", payload)
+
     def test_worker_rejects_unknown_outpost_operation(self):
         result = self.worker("outpost", "self-authorize")
         self.assertNotEqual(result.returncode, 0)

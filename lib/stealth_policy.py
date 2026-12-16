@@ -499,7 +499,7 @@ def _environment(*, sapper: bool = False) -> dict[str, str]:
            "GIT_ATTR_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0", "GIT_PAGER": ""}
     if sapper:
         env.update({key: os.environ[key] for key in ("BENCHMARK_BASE_URL", "BENCHMARK_TOKEN", "SAPPER_ARENA_TOKEN") if key in os.environ})
-        env.update(SAPPER_PROFILE="stealth", SAPPER_KB_ROOT="/opt/sapper/kb", PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
+        env.update(SAPPER_KB_ROOT="/opt/sapper/kb", PYTHONNOUSERSITE="1", PYTHONDONTWRITEBYTECODE="1")
     return env
 
 

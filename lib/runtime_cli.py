@@ -434,8 +434,21 @@ def cmd_install(args):
     print(json.dumps(result, sort_keys=True))
 
 
+def _check_worker_fence(state, args):
+    """A worker-supplied fence must match the durable engagement lease."""
+    fence = getattr(args, "fence", None)
+    engagement = getattr(args, "engagement", None)
+    if fence is None and engagement is None:
+        return
+    if type(fence) is not int or not engagement:
+        raise CliError("--fence and --engagement must be supplied together")
+    owner = os.environ.get("SAPPER_WORKER_ID") or "worker-cli"
+    state.check_lease(owner, engagement, fence)
+
+
 def cmd_exec(args):
     state = _state(args)
+    _check_worker_fence(state, args)
     request = args.request if isinstance(args.request, dict) else _json(args.request)
     if not isinstance(request, dict) or request.get("operation") not in (
             "exec", "transfer-in", "discover"):
@@ -495,6 +508,7 @@ def cmd_status(args):
 
 def cmd_pause(args):
     state = _state(args)
+    _check_worker_fence(state, args)
     wake = time.time() + args.seconds
     state.set_installation_runtime(args.installation_id, pause_until=wake)
     answer = {"status": "pause_recorded",
@@ -510,6 +524,7 @@ def cmd_pause(args):
 
 def cmd_resume(args):
     state = _state(args)
+    _check_worker_fence(state, args)
     state.set_installation_runtime(args.installation_id, pause_until=0)
     answer = {"status": "resume_recorded",
               "installation_id": args.installation_id,
@@ -523,6 +538,7 @@ def cmd_resume(args):
 
 def cmd_transport(args):
     state = _state(args)
+    _check_worker_fence(state, args)
     record = state.installation_registration(args.installation_id)
     if record is None:
         raise CliError("unknown installation")
@@ -558,12 +574,14 @@ def cmd_transport(args):
 
 def cmd_cancel(args):
     state = _state(args)
+    _check_worker_fence(state, args)
     answer = state.request_cancel(args.installation_id, args.operation_id)
     print(json.dumps({"status": "cancel_recorded", **answer}, sort_keys=True))
 
 
 def cmd_recover(args):
     state = _state(args)
+    _check_worker_fence(state, args)
     record = state.installation_registration(args.installation_id)
     if record is None:
         raise CliError("unknown installation")
@@ -576,6 +594,7 @@ def cmd_recover(args):
 
 def cmd_revoke(args):
     state = _state(args)
+    _check_worker_fence(state, args)
     state.revoke_installation(args.installation_id)
     print(json.dumps({"status": "revoked",
                       "installation_id": args.installation_id}, sort_keys=True))
@@ -629,27 +648,41 @@ def build_parser():
     execute.add_argument("--request", required=True,
                          help="JSON file or literal JSON object")
     execute.add_argument("--operation-id")
+    execute.add_argument("--fence", type=int)
+    execute.add_argument("--engagement")
     execute.add_argument("--wait", action="store_true")
     execute.add_argument("--timeout", type=int, default=60)
     add_common(outpost_sub.add_parser("status"))
     pause = add_common(outpost_sub.add_parser("pause"))
     pause.add_argument("--installation-id", required=True)
+    pause.add_argument("--fence", type=int)
+    pause.add_argument("--engagement")
     pause.add_argument("--seconds", type=int, required=True)
     resume = add_common(outpost_sub.add_parser("resume"))
     resume.add_argument("--installation-id", required=True)
+    resume.add_argument("--fence", type=int)
+    resume.add_argument("--engagement")
     transport = add_common(outpost_sub.add_parser("transport"))
     transport.add_argument("action", choices=["show", "set", "switch"])
     transport.add_argument("--installation-id", required=True)
+    transport.add_argument("--fence", type=int)
+    transport.add_argument("--engagement")
     transport.add_argument("--order", required=True)
     transport.add_argument("--auto-failover",
                            type=lambda value: value.lower() == "true")
     cancel = add_common(outpost_sub.add_parser("cancel"))
     cancel.add_argument("--installation-id", required=True)
+    cancel.add_argument("--fence", type=int)
+    cancel.add_argument("--engagement")
     cancel.add_argument("--operation-id", required=True)
     recover = add_common(outpost_sub.add_parser("recover"))
     recover.add_argument("--installation-id", required=True)
+    recover.add_argument("--fence", type=int)
+    recover.add_argument("--engagement")
     revoke = add_common(outpost_sub.add_parser("revoke"))
     revoke.add_argument("--installation-id", required=True)
+    revoke.add_argument("--fence", type=int)
+    revoke.add_argument("--engagement")
     uninstall = add_common(outpost_sub.add_parser("uninstall"))
     uninstall.add_argument("--spec", required=True)
     return parser

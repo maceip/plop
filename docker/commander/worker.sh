@@ -64,8 +64,70 @@ die() { local rc=$1; shift; printf '[worker] ERROR: %s\n' "$*" >&2; exit "$rc"; 
 # tmux, a pane command, a fact, or worker output.
 outpost_cli() {
   [[ -f "$RUNTIME_CLI" ]] || die 1 "outpost runtime missing: $RUNTIME_CLI"
+  SAPPER_WORKER_ID="${SAPPER_WORKER_ID:-worker-cli}" \
   PYTHONPATH="$RUNTIME_LIB" "$RUNTIME_PYTHON" "$RUNTIME_CLI" \
     --state-root "$RUNTIME_STATE" "$@"
+}
+
+# ---- worker lease/fence -----------------------------------------------------
+# Pane life is not authority.  The worker holds a broker-authenticated lease
+# for one engagement; its fence is required for every mutating outpost
+# operation.  Replacement panes adopt the prior lease rather than reusing a
+# stale fence, and pane death never terminates remote installations.
+WORKER_LEASE_FILE="$PANE_ENV_DIR/worker-lease.json"
+worker_lease_request() {
+  local payload=$1
+  [[ -S "$RUNTIME_STATE/broker.sock" ]] || return 1
+  python3 - "$RUNTIME_STATE/broker.sock" "$payload" <<'PYLEASE'
+import json, socket, sys
+path, payload = sys.argv[1], sys.argv[2]
+client = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+client.settimeout(10)
+client.connect(path)
+client.sendall(payload.encode() + b"\n")
+data = b""
+while b"\n" not in data:
+    block = client.recv(65536)
+    if not block:
+        break
+    data += block
+client.close()
+answer = json.loads(data.split(b"\n", 1)[0])
+if answer.get("type") == "ERROR":
+    raise SystemExit(answer.get("error", "broker error"))
+print(json.dumps(answer))
+PYLEASE
+}
+
+worker_lease_acquire() {
+  local engagement=${1:-} pane=${2:-}
+  [[ -n "$engagement" ]] || return 1
+  local answer
+  answer=$(worker_lease_request "$(python3 -c 'import json,sys; print(json.dumps({"type":"WORKER_LEASE","owner_id":sys.argv[1],"engagement_id":sys.argv[2],"pane":sys.argv[3]}))' "worker-${pane:-unknown}" "$engagement" "$pane")") || return 1
+  printf '%s\n' "$answer" > "$WORKER_LEASE_FILE"
+  printf '%s\n' "$answer"
+}
+
+worker_lease_transfer() {
+  local new_pane=$1
+  [[ -f "$WORKER_LEASE_FILE" ]] || return 1
+  local old_owner engagement old_fence answer
+  old_owner=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["owner_id"])' "$WORKER_LEASE_FILE") || return 1
+  engagement=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["engagement_id"])' "$WORKER_LEASE_FILE") || return 1
+  old_fence=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["fence_token"])' "$WORKER_LEASE_FILE") || return 1
+  answer=$(worker_lease_request "$(python3 -c 'import json,sys; print(json.dumps({"type":"WORKER_TRANSFER","owner_id":sys.argv[1],"new_owner_id":sys.argv[2],"engagement_id":sys.argv[3],"fence_token":int(sys.argv[4]),"pane":sys.argv[5]}))' "$old_owner" "worker-$new_pane" "$engagement" "$old_fence" "$new_pane")") || return 1
+  printf '%s\n' "$answer" > "$WORKER_LEASE_FILE"
+  printf '%s\n' "$answer"
+}
+
+worker_lease_release() {
+  [[ -f "$WORKER_LEASE_FILE" ]] || return 0
+  local owner engagement fence
+  owner=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["owner_id"])' "$WORKER_LEASE_FILE") || return 1
+  engagement=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["engagement_id"])' "$WORKER_LEASE_FILE") || return 1
+  fence=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["fence_token"])' "$WORKER_LEASE_FILE") || return 1
+  worker_lease_request "$(python3 -c 'import json,sys; print(json.dumps({"type":"WORKER_RELEASE","owner_id":sys.argv[1],"engagement_id":sys.argv[2],"fence_token":int(sys.argv[3])}))' "$owner" "$engagement" "$fence")" >/dev/null || true
+  rm -f "$WORKER_LEASE_FILE"
 }
 
 is_code() { [[ "$1" =~ ^[A-Za-z0-9][A-Za-z0-9_.:-]*$ ]]; }
@@ -546,7 +608,20 @@ cmd_outpost() {
     *) die 1 "outpost: unknown operation '$sub'" ;;
   esac
   shift
-  outpost_cli outpost "$sub" "$@"
+  local fence_args=()
+  if [[ -f "$WORKER_LEASE_FILE" ]]; then
+    local fence engagement
+    fence=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["fence_token"])' "$WORKER_LEASE_FILE" 2>/dev/null || true)
+    engagement=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["engagement_id"])' "$WORKER_LEASE_FILE" 2>/dev/null || true)
+    if [[ "$fence" =~ ^[0-9]+$ && -n "$engagement" ]]; then
+      fence_args=(--fence "$fence" --engagement "$engagement")
+    fi
+  fi
+  if [[ "$sub" == "exec" || "$sub" == "pause" || "$sub" == "resume" || "$sub" == "transport" || "$sub" == "cancel" || "$sub" == "revoke" ]]; then
+    outpost_cli outpost "$sub" "${fence_args[@]}" "$@"
+  else
+    outpost_cli outpost "$sub" "$@"
+  fi
 }
 
 cmd_list() {
@@ -597,6 +672,7 @@ def load_json(path, default):
 
 outpost_payload = load_json(outpost_path, {"installations": []})
 outposts = outpost_payload.get("installations", []) if isinstance(outpost_payload, dict) else []
+worker_leases = outpost_payload.get("worker_leases", []) if isinstance(outpost_payload, dict) else []
 
 # -- platform rows (arena list; unreachable platform degrades to empty) --------
 plat = {}
@@ -689,7 +765,8 @@ for c in codes:
 if as_json:
     print(json.dumps({"now": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                       "workers_alive": alive, "worker_cap": max_workers,
-                      "codes": rows, "outposts": outposts},
+                      "codes": rows, "outposts": outposts,
+                      "worker_leases": worker_leases},
                      ensure_ascii=False, separators=(",", ":")))
     raise SystemExit(0)
 
