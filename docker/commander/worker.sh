@@ -602,9 +602,9 @@ cmd_peek() {
 
 cmd_outpost() {
   local sub=${1:-}
-  [[ -n "$sub" ]] || die 1 "usage: worker.sh outpost <enroll|bootstrap|install|exec|status|pause|resume|transport|recover|revoke|uninstall> [args]"
+  [[ -n "$sub" ]] || die 1 "usage: worker.sh outpost <enroll|bootstrap|install|exec|status|pause|resume|transport|expand|recover|revoke|uninstall> [args]"
   case "$sub" in
-    enroll|bootstrap|install|exec|status|pause|resume|transport|cancel|recover|revoke|uninstall) ;;
+    enroll|bootstrap|install|exec|status|pause|resume|transport|expand|cancel|recover|revoke|uninstall) ;;
     *) die 1 "outpost: unknown operation '$sub'" ;;
   esac
   shift

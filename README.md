@@ -355,22 +355,35 @@ agents; thanks to TSecBench and GeekCon for the battlegrounds.
 
 **License**: MIT (plus [DISCLAIMER.md](DISCLAIMER.md))
 
-## Unified core A–O status
+## Unified operational core
 
-The repository now carries the unified core implementation on the
-`feat/complete-core-a-o` task branch.  The old optional
-`lib/stealth.py`/`lib/stealth_policy.py`/`lib/stealth-exec.py` surfaces have
-been removed.  `sapper --stealth` remains only as a deprecated compatibility
-alias; it no longer selects a separate policy mode.
+Target traffic, outpost management and evidence now share one path.  There is no
+separate stealth mode and no second ledger: a challenge binds to a durable
+engagement grant when the platform hands over `container_addr`, and every
+subsequent operation is a typed request with a stable ID, shared budgets and
+retained evidence.
 
-Key unified surfaces:
+The former optional surfaces are deleted from the tree, not merely deprecated:
 
+- `lib/stealth.py`, `lib/stealth_policy.py`, `lib/stealth-exec.py` — gone.
+  `sapper stealth probe|ports|web-check|auth|budget` remains the operator
+  command name, now backed by durable operations.
+- `lib/referee.py`, `lib/referee_service.py` — moved to `evaluation/`; the
+  referee is evaluation tooling and never a runtime dependency.
+
+Key surfaces:
+
+- `lib/arena.py` — the challenge binding (`RuntimePath`): scope, lease, and
+  `probe`/`tcp_probe`/`budget` over the durable store.
 - `lib/runtime_adapters.py` — HTTP/TCP standard adapters with per-access
   sessions and measured request/byte accounting.
 - `lib/runtime_operations.py` — one submit/status/cancel/recover API with
   durable evidence and stale-fence enforcement.
 - `lib/runtime_broker.py` — worker leases, fenced mutation, and protected
   outpost control.
+- `lib/runtime_cli.py` — `outpost enroll|bootstrap|install|exec|status|pause|resume|transport|expand|recover|revoke|uninstall`.
+  `expand` enrols reachable SSH hosts from a parent's persisted discovery
+  result, inside that parent's declared scope, and skips hosts already enrolled.
 - `lib/runtime_recovery.py` / `lib/runtime_install.py` — bounded
   reauthentication, lifecycle, reconcile, revoke, and explicit residual
   reporting.

@@ -808,6 +808,16 @@ class RuntimeState:
         if row["expires_at"] <= stamp:
             raise LeaseError(f"lease for {owner_id}/{object_id} expired")
 
+    def lease_fence(self, owner_id: str, object_id: str) -> int:
+        """Current fence for a held lease; raises when this owner holds none."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT fence_token FROM leases WHERE owner_id=? AND object_id=?",
+                (owner_id, object_id)).fetchone()
+        if row is None:
+            raise LeaseError(f"no lease for {owner_id}/{object_id}")
+        return int(row["fence_token"])
+
     def release_lease(self, owner_id: str, object_id: str, fence_token: int) -> None:
         with self._transaction() as conn:
             row = conn.execute("SELECT fence_token FROM leases WHERE owner_id=? AND object_id=?",
@@ -992,6 +1002,19 @@ class RuntimeState:
         if row is None:
             raise AuthorizationError(f"unknown resource {resource_id!r}")
         return dict(row)
+
+    def has_engagement(self) -> bool:
+        """Whether any engagement record exists in this store."""
+        with self._connect() as conn:
+            return conn.execute("SELECT 1 FROM engagements LIMIT 1").fetchone() is not None
+
+    def engagement_resources(self, engagement_id: str) -> list[dict[str, Any]]:
+        """Every resource row belonging to one engagement, in creation order."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT * FROM resources WHERE engagement_id=? ORDER BY id",
+                (engagement_id,)).fetchall()
+        return [dict(row) for row in rows]
 
     # -- observations, artifacts, installations ---------------------------
     def record_observation(self, *, source: str, structured: Mapping[str, Any], safety_label: str,
@@ -1516,6 +1539,16 @@ class RuntimeState:
                 (stamp, installation_id))
             if cursor.rowcount != 1:
                 raise AuthorizationError("unknown or already revoked installation")
+
+    def installation_engagement(self, installation_id: str) -> str:
+        """The engagement an installation belongs to (its authorization scope)."""
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT engagement_id FROM installations WHERE id=?",
+                (installation_id,)).fetchone()
+        if row is None:
+            raise AuthorizationError(f"unknown installation {installation_id!r}")
+        return row["engagement_id"]
 
     def installation_policy(self, installation_id: str) -> dict:
         with self._connect() as conn:

@@ -66,6 +66,33 @@ is still true.
    any context-pressure warning): rewrite STATE (Section 5).
 7. Go to step 2.
 
+## 2B. ONE OPERATIONAL PATH — target traffic is a runtime operation
+
+There is no separate "stealth mode." Every authorized operation is a durable
+record in the engagement store, and that record is what makes persistence,
+budgets, evidence and recovery work. Read this once and hold it:
+
+- A challenge's target scope is bound when the platform's `container_addr` is
+  received. That binding lives in `.sapper-control/` beside the fact graph, so
+  `sapper init --force` never erases it and a restart never re-authorizes.
+- Target requests go through `sapper stealth probe|ports|web-check|auth`. Each
+  is one typed operation with a stable ID, shared budgets, and retained
+  evidence. Raw `curl`, scanners or ad-hoc Python against a target are visible
+  exceptions, not the default.
+- Budgets are per engagement and shared by every worker on that challenge.
+  `sapper stealth budget` shows used/limit. When a class is exhausted the
+  operation is denied before any socket opens; stop and review evidence rather
+  than retrying.
+- Durable outposts extend the same path: `worker.sh outpost ...` enrolls,
+  installs, executes, transfers, relays and expands. Killing a model pane
+  releases only the lease; the installation and its results survive.
+- `expand` grows the foothold from discovery results already on hand. It does
+  not scan.
+
+What this is not: encryption is not invisibility, a quiet interval is not proof
+of evasion, and a service surviving one reboot is not a guarantee. Those claims
+require the measured evidence the runtime records.
+
 ## 3. TOOL MANUAL
 
 ### 3.1 worker.sh subcommands
@@ -124,12 +151,19 @@ outpost <op> [args]
     Thin commander-facing wrapper around the protected operator runtime. It uses
     the same state root and broker as the operator CLI; there is no second control
     plane. Operations: enroll, bootstrap, install, exec, status, pause, resume,
-    transport, cancel, recover, revoke, uninstall. Run the operation with its
-    required IDs/spec paths; the runtime validates the declared authorization.
+    transport, expand, cancel, recover, revoke, uninstall. Run the operation with
+    its required IDs/spec paths; the runtime validates the declared authorization.
     Example: worker.sh outpost status
     Example: worker.sh outpost exec --installation-id <id> --request <json> --wait
+    Example: worker.sh outpost expand --from-installation <id> --max-hosts 4
     Outpost traffic is durable and outbound-only. It is not a license to scan or
     contact hosts outside the enrollment's declared authorization.
+
+    `expand` is how the foothold grows without a human step: it reads the parent
+    outpost's persisted discovery result and enrolls only reachable SSH hosts that
+    are already inside that parent's declared discovery scope. It never scans,
+    never widens scope, and skips any host that already has a resource. If the
+    parent has no discovery configured, `expand` has nothing to offer.
 
 hint <code> "<text>"
     Writes a hint fact into that challenge's graph, prefixed `[commander]`. Workers

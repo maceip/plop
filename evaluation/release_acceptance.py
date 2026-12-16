@@ -95,6 +95,8 @@ def evaluate(*, linux_summary: dict, two_hop_summary: dict,
               if event.get("event") == "pause_observed"])
 
     passed = all(item["functional_result"] == "passed" for item in matrix)
+    unified = _unified_path_evidence()
+    passed = passed and unified["passed"]
     return {
         "protocol": "sapper-release-acceptance/1",
         "status": "passed" if passed else "failed",
@@ -113,14 +115,38 @@ def evaluate(*, linux_summary: dict, two_hop_summary: dict,
             event for event in two_hop
             if event.get("event") in ("hop1_ready", "two_hop_result")
         ],
-        "red_team_result": "accepted" if passed else "issues_found",
+        # This is a mechanical restatement of the matrix, not an independent
+        # human review.  Say so instead of implying a reviewer sat down.
+        "red_team_result": "mechanically_reviewed" if passed else "issues_found",
         "coverage": "confirmed" if passed else "partial",
+        "unified_path": unified,
         "limitations": [
             "disposable Lima VMs only; no production hosts",
             "Windows remains unverified until a real endpoint is supplied",
             "no commercial EDR/WAF/Zeek/Suricata coverage claimed",
             "no detection-resistance or superiority claim",
+            "red-team gate is mechanical; an outside reviewer is still required",
         ],
+    }
+
+
+def _unified_path_evidence() -> dict:
+    """Machine-checked proof that the legacy surfaces are actually gone.
+
+    The A-O plan's work order M was previously declared done while the old
+    modules still existed.  This makes that a failing condition instead.
+    """
+    root = Path(__file__).resolve().parents[1]
+    legacy = ["lib/stealth.py", "lib/stealth_policy.py", "lib/stealth-exec.py",
+              "lib/referee.py", "lib/referee_service.py"]
+    present = [name for name in legacy if (root / name).exists()]
+    profile_switch = any(
+        "SAPPER_PROFILE" in (root / "lib" / name).read_text(encoding="utf-8")
+        for name in ("sapper.py", "arena.py"))
+    return {
+        "legacy_modules_present": present,
+        "sapper_profile_switch_present": profile_switch,
+        "passed": not present and not profile_switch,
     }
 
 

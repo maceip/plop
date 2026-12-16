@@ -1,6 +1,18 @@
 # Sapper Core C2 and Stealth Integration Plan
 
-**Status:** Revision 2. Architecture direction; implementation requires per-work-order approval at every checkpoint. Stealth and detection resistance are primary release gates, not deferred refinements.
+**Status:** Revision 3. Work orders A–O are implemented and the legacy
+surfaces are deleted from the tree (work order M is now literal, not planned).
+This document remains the architecture record. The one-sentence objective it
+serves is unchanged:
+
+> An autonomous pentesting agent that maintains persistence and stealthily
+> maintains and expands its footholds across the network it operates in.
+
+Everything below that does not serve that sentence — adaptive traffic shaping,
+autonomous discovery-and-learn loops, production sensor certification, Windows
+native support — is an explicit open gap, tracked as such, not a blocker.
+Stealth and detection resistance remain measured gates, not deferred
+refinements.
 
 **Scope:** Refactor the existing Sapper runtime. Do not add an optional stealth mode, a production referee subsystem, or a separately operated C2 product.
 

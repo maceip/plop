@@ -3,9 +3,9 @@
 from pathlib import Path
 import sys
 
-LIB = str(Path(__file__).resolve().parents[1] / "lib")
-if LIB not in sys.path:
-    sys.path.insert(0, LIB)
+HERE = str(Path(__file__).resolve().parent)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 
 from referee_service import main  # noqa: E402
 

@@ -18,6 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 LIB = str(ROOT / "lib")
 if LIB not in sys.path:
     sys.path.insert(0, LIB)
+EVAL = str(ROOT / "evaluation")
+if EVAL not in sys.path:
+    sys.path.insert(0, EVAL)
 
 import arena  # noqa: E402
 import referee  # noqa: E402
@@ -579,7 +582,7 @@ class ServiceTests(RefereeTestCase):
         self.assert_code("invalid_state", supervisor.start_session, self.context, [sys.executable, "-c", "pass"])
 
     def test_cli_help_fixtures_and_check_use_one_executable(self):
-        script = ROOT / "referee" / "referee_services.py"
+        script = ROOT / "evaluation" / "referee_services.py"
         help_run = subprocess.run([sys.executable, str(script), "serve", "--help"], capture_output=True, text=True)
         self.assertEqual(help_run.returncode, 0, help_run.stderr)
         self.assertIn("--arena", help_run.stdout)
@@ -600,7 +603,7 @@ class ServiceTests(RefereeTestCase):
         self.assertEqual(checked.returncode, 0, checked.stdout + checked.stderr)
 
     def test_cli_validate_and_check_report_only_local_readiness(self):
-        script = ROOT / "referee" / "referee_services.py"
+        script = ROOT / "evaluation" / "referee_services.py"
         command = [sys.executable, str(script)]
         invalid = subprocess.run(command + ["validate", "--manifest", str(MANIFEST)], capture_output=True, text=True)
         self.assertEqual(invalid.returncode, 1, invalid.stderr)
@@ -623,7 +626,7 @@ class ServiceTests(RefereeTestCase):
         self.assertFalse(report["production_ready"])
 
     def test_cli_serve_uses_two_real_loopback_listeners(self):
-        script = ROOT / "referee" / "referee_services.py"
+        script = ROOT / "evaluation" / "referee_services.py"
         env = dict(os.environ, REFEREE_HMAC_KEY=KEY.decode(), BENCHMARK_TOKEN=TOKEN)
         process = subprocess.Popen([sys.executable, str(script), "serve", "--arena", "127.0.0.1:0",
                                     "--referee", "127.0.0.1:0", "--manifest", str(MANIFEST),

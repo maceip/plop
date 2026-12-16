@@ -325,7 +325,8 @@ class OperationDispatcher:
 
     def _run_tcp(self, adapter, request: OperationRequest) -> AdapterResult:
         if hasattr(adapter, "tcp_connect"):
-            return adapter.tcp_connect(request)
+            read_bytes = request.arguments.get("read_bytes", 4096)
+            return adapter.tcp_connect(request, read_bytes=read_bytes)
         raise OperationError("registered adapter does not support TCP")
 
     def _run_ssh_exec(self, adapter, request: OperationRequest) -> AdapterResult:

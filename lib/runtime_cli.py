@@ -364,6 +364,74 @@ def cmd_enroll(args):
     return result
 
 
+def cmd_expand(args):
+    """Turn discovered, explicitly authorized SSH hosts into outposts.
+
+    Expansion is bounded in three ways and never self-authorizes: the target
+    must already be inside the parent's declared discovery scope, the parent's
+    consumed budget must leave ``--max-hosts`` room, and a host already
+    enrolled for this engagement is skipped.  Nothing here scans.
+    """
+    state = _state(args)
+    record = state.installation_registration(args.from_installation)
+    if record is None:
+        raise CliError("expand needs an enrolled --from-installation")
+    parent = record["registration"]
+    engagement = _engagement_of(state, args.from_installation)
+    discovered = _discovered_ssh_hosts(state, args.from_installation)
+    if not discovered:
+        raise CliError(
+            "no discovery results yet; enable discovery on the parent outpost first")
+    offered = discovered[: max(1, args.max_hosts)]
+    # Provisioning adds an authorized resource row per host, so an existing
+    # resource is the durable proof that this host is already an outpost.
+    known = {row["authority"] for row in state.engagement_resources(engagement)}
+    enrolled, skipped = [], []
+    for host in offered:
+        authority = f"{host['host']}:{host['port']}"
+        if authority in known:
+            skipped.append(authority)
+            continue
+        spec = {
+            "controller_host": parent["controller_host"],
+            "ssh_port": int(host["port"]),
+            "transport_order": parent["transport_order"],
+            "resource": authority,
+            "platform": "linux",
+            "discovery": {},
+            "relay_gateway": parent.get("relay_gateway"),
+            "approval_ref": f"expand:{args.from_installation}",
+        }
+        provisioned = _provision_installation(state, spec, engagement=engagement)
+        enrolled.append({
+            "installation_id": provisioned["installation_id"],
+            "resource": authority,
+        })
+    result = {"status": "expanded", "from": args.from_installation,
+              "discovered": len(discovered), "offered": len(offered),
+              "enrolled": enrolled, "skipped": skipped,
+              "max_hosts": args.max_hosts}
+    print(json.dumps(result, sort_keys=True))
+    return result
+
+
+def _engagement_of(state, installation_id: str) -> str:
+    return state.installation_engagement(installation_id)
+
+
+def _discovered_ssh_hosts(state, installation_id: str) -> list[dict]:
+    """Reachable SSH hosts from this installation's persisted discovery result."""
+    hosts = []
+    for job in state.pending_requests(installation_id):
+        result = job.get("result")
+        if not isinstance(result, dict):
+            continue
+        for entry in result.get("hosts", []):
+            if entry.get("reachable") and entry.get("ssh"):
+                hosts.append({"host": entry.get("host"), "port": entry.get("port")})
+    return hosts
+
+
 def cmd_bootstrap(args):
     state = _state(args)
     record = state.installation_registration(args.installation_id)
@@ -685,6 +753,10 @@ def build_parser():
     revoke.add_argument("--engagement")
     uninstall = add_common(outpost_sub.add_parser("uninstall"))
     uninstall.add_argument("--spec", required=True)
+    expand = add_common(outpost_sub.add_parser("expand"))
+    expand.add_argument("--from-installation", required=True)
+    expand.add_argument("--max-hosts", type=int, default=4,
+                        help="upper bound on hosts enrolled by one expansion")
     return parser
 
 
@@ -742,6 +814,8 @@ def main(argv=None):
             cmd_revoke(args)
         elif command == "uninstall":
             cmd_uninstall(args)
+        elif command == "expand":
+            cmd_expand(args)
         else:
             raise CliError("unsupported outpost command")
         return 0

@@ -251,7 +251,7 @@ def authorize_engagement(store_root: Path, challenge: str, addresses: list[str],
             canonical_authority(address)
         root = runtime_control_root(store_root)
         state = RuntimeState(root).open()
-        permit_private = (os.environ.get("SAPPER_STEALTH_ALLOW_PRIVATE") == "1"
+        permit_private = (os.environ.get("SAPPER_ALLOW_PRIVATE") == "1"
                           if allow_private is None else allow_private)
         authorized_actions = actions or [Operation.HTTP_REQUEST.value, Operation.TCP_CONNECT.value]
         profiles = transport_profiles or ["https_application"]
@@ -267,46 +267,188 @@ def authorize_engagement(store_root: Path, challenge: str, addresses: list[str],
         raise ArenaError(f"engagement grant failed: {exc}") from exc
 
 
-def require_stealth(store_root: Path, challenge: str, addresses: list[str]) -> dict:
-    """Bind a start result once; a restart must reuse exactly the same scope."""
-    from stealth import Ledger, StealthError, parse_authority
+class RuntimePath:
+    """Target traffic for one arena challenge, through the durable runtime.
+
+    This is the only path a worker uses to touch a target.  It is deliberately
+    thin: grants, budgets, idempotency, adapters, evidence and cancellation all
+    live in ``runtime_state``/``runtime_operations``.  There is no second
+    ledger and no alternate profile switch.
+    """
+
+    def __init__(self, state, engagement_id: str, grant_id: str,
+                 resource_id: str, principal_id: str, fence_token: int):
+        from runtime_operations import OperationContext
+        self.state = state
+        self.engagement_id = engagement_id
+        self.grant_id = grant_id
+        self.resource_id = resource_id
+        self.context = OperationContext(
+            principal_id=principal_id, engagement_id=engagement_id,
+            grant_id=grant_id, resource_id=resource_id, fence_token=fence_token)
+
+    def _dispatcher(self, *, session=None):
+        from runtime_adapters import StandardAdapters
+        from runtime_operations import OperationDispatcher
+        adapters = StandardAdapters(self.state)
+        if session is not None:
+            adapters.sessions = session
+        return OperationDispatcher(self.state, adapters=adapters)
+
+    def _request(self, operation: str, arguments: dict, *,
+                 request_key: str, operand: str):
+        from runtime_schemas import OperationRequest
+        # The caller key may contain URL punctuation; the store requires a
+        # bounded [A-Za-z0-9_.:-] id, so key on a digest of the full intent.
+        digest = __import__("hashlib").sha256(
+            f"{self.engagement_id}:{request_key}".encode("utf-8")).hexdigest()[:32]
+        request = OperationRequest(
+            schema_version=1, engagement_id=self.engagement_id,
+            operation_id="op_" + digest[:16],
+            operator_request_id="req_" + digest, principal_id=self.context.principal_id,
+            grant_id=self.grant_id, operation=operation,
+            resource_id=self.resource_id, credential_ref=None,
+            arguments=arguments, timeout_seconds=30,
+            fence_token=self.context.fence_token)
+        return self._dispatcher().submit(request, context=self.context)
+
+    # -- the operations a worker actually needs ---------------------------
+    def probe(self, url: str, *, method: str = "GET", headers: dict | None = None,
+              body: str | None = None, request_key: str | None = None) -> dict:
+        """One bounded HTTP operation; returns durable evidence, not a retry."""
+        arguments = {"method": method.upper(), "url": url}
+        if headers:
+            arguments["headers"] = dict(headers)
+        if body is not None:
+            arguments["body"] = body
+        outcome = self._request(
+            "http.request", arguments,
+            request_key=request_key or f"probe:{method.upper()}:{url}:{body or ''}",
+            operand=url)
+        return self._report(outcome, url)
+
+    def tcp_probe(self, port: int, *, host: str | None = None,
+                  request_key: str | None = None) -> dict:
+        """One bounded TCP connect against an explicitly granted port."""
+        authority = f"{host}:{port}" if host else None
+        if authority is None:
+            candidates = [a for a in self.state.engagement_addresses(self.engagement_id)
+                          if a.rsplit(":", 1)[-1] == str(port)]
+            if not candidates:
+                raise ArenaError(
+                    f"port {port} is outside the grant; no connection sent")
+            authority = candidates[0]
+        # A reachability check connects and closes; it must not wait for data
+        # the service may never send.
+        outcome = self._request(
+            "tcp.connect", {"authority": authority, "read_bytes": 0},
+            request_key=request_key or f"tcp:{authority}", operand=authority)
+        return self._report(outcome, authority)
+
+    def _report(self, outcome, target: str) -> dict:
+        evidence = {}
+        if outcome.result is not None:
+            evidence = dict(outcome.result.evidence)
+        return {
+            "operation_id": outcome.operation_id,
+            "status": outcome.status,
+            "target": target,
+            "evidence": evidence,
+            "observation_id": (outcome.result.observation_id
+                               if outcome.result is not None else None),
+        }
+
+    def budget(self) -> dict:
+        return self.state.budget_summary(self.grant_id)
+
+
+def runtime_path(store_root: Path, challenge: str, addresses: list[str] | None = None,
+                 *, principal_id: str | None = None) -> dict:
+    """Bind this challenge to the durable runtime and return its grant.
+
+    Reuses the engagement created for the same challenge and target set; a
+    restart never widens scope and never resets counters.  With ``addresses``
+    omitted the existing engagement is looked up and never widened.
+    """
+    from runtime_state import LeaseError, RuntimeState
 
     try:
-        if (not isinstance(challenge, str) or not _CODE_RE.fullmatch(challenge)
-                or challenge in (".", "..")):
-            raise StealthError("stealth requires a valid challenge code")
-        if not isinstance(addresses, list) or not addresses:
-            raise StealthError("stealth requires arena container_addr as a non-empty list")
-        for address in addresses:
-            parse_authority(address)
-        root = Path(store_root).resolve()
-        ledger = Ledger(root)
-        if not ledger.state_path.exists():
-            return authorize_stealth(root, challenge, addresses)
-        grant = ledger.grant()
-        if grant.challenge != challenge or set(grant.addresses) != set(addresses):
-            raise StealthError("existing stealth grant must match the exact challenge and target set")
-        return {"challenge": grant.challenge, "targets": list(grant.addresses),
-                "request_limit": grant.limits.requests,
-                "auth_failure_limit": grant.limits.auth_failures}
-    except (StealthError, OSError, ValueError, KeyError, TypeError) as exc:
-        raise ArenaError(f"stealth scope grant failed: {exc}") from exc
+        if addresses is None:
+            root = runtime_control_root(store_root)
+            state = RuntimeState(root).open()
+            engagement_id = state.find_engagement(challenge)
+            if engagement_id is None:
+                raise ArenaError(
+                    f"no engagement for challenge {challenge!r}; run `sapper stealth authorize`")
+            addresses = list(state.engagement_addresses(engagement_id))
+        description = authorize_engagement(store_root, challenge, addresses)
+        root = runtime_control_root(store_root)
+        state = RuntimeState(root).open()
+        engagement_id = description["engagement_id"]
+        grant_id = description["grant_id"]
+        resource_id = _resource_for(state, engagement_id, addresses[0])
+        principal = principal_id or os.environ.get("SAPPER_WORKER_ID") or "worker-cli"
+        try:
+            fence = state.acquire_lease(principal, engagement_id, ttl_seconds=900)
+        except LeaseError as exc:
+            raise ArenaError(f"worker lease failed: {exc}") from exc
+        return {
+            "challenge": challenge,
+            "targets": list(description["addresses"]),
+            "engagement_id": engagement_id,
+            "grant_id": grant_id,
+            "resource_id": resource_id,
+            "principal_id": principal,
+            "fence_token": fence,
+            "budgets": description["budgets"],
+        }
+    except (ArenaError, OSError, ValueError, KeyError, TypeError) as exc:
+        raise ArenaError(f"runtime binding failed: {exc}") from exc
 
 
-def authorize_stealth(store_root: Path, challenge: str, addresses: list[str]) -> dict:
-    """Create the immutable per-challenge target grant used by sibling workers."""
-    from stealth import Grant, Ledger, StealthError
+def _resource_for(state, engagement_id: str, address: str) -> str:
+    """The stored resource row for an authorized address; never a guess."""
+    for row in state.engagement_resources(engagement_id):
+        if row["authority"] == address:
+            return row["id"]
+    raise ArenaError(f"authorized address {address!r} has no resource row")
 
+
+def open_runtime_path(store_root: Path, challenge: str, addresses: list[str] | None = None,
+                      *, principal_id: str | None = None) -> RuntimePath:
+    """Build the callable target path for a worker (probe/tcp/budget)."""
+    from runtime_state import RuntimeState
+
+    binding = runtime_path(store_root, challenge, addresses,
+                           principal_id=principal_id)
+    state = RuntimeState(runtime_control_root(store_root)).open()
+    return RuntimePath(state, binding["engagement_id"], binding["grant_id"],
+                       binding["resource_id"], binding["principal_id"],
+                       binding["fence_token"])
+
+
+def has_runtime_engagement(store_root: Path) -> bool:
+    """Whether this graph already has a durable engagement (any challenge)."""
+    from runtime_state import RuntimeState
+
+    root = runtime_control_root(store_root)
+    if not root.is_dir():
+        return False
+    return RuntimeState(root).open().has_engagement()
+
+
+def release_runtime_path(store_root: Path, *, principal_id: str | None = None) -> bool:
+    """Drop this worker's lease only; grants, budgets and evidence persist."""
+    from runtime_state import LeaseError, RuntimeState
+
+    state = RuntimeState(runtime_control_root(store_root)).open()
+    engagement = state.find_engagement(Path(store_root).resolve().parent.name)
+    principal = principal_id or os.environ.get("SAPPER_WORKER_ID") or "worker-cli"
+    if engagement is None:
+        return False
     try:
-        if not addresses:
-            raise StealthError("stealth requires at least one arena-declared target")
-        grant = Grant(challenge=challenge, addresses=tuple(addresses),
-                      allow_private=os.environ.get("SAPPER_STEALTH_ALLOW_PRIVATE") == "1")
-        ledger = Ledger(Path(store_root))
-        ledger.create(grant)
-        budget = ledger.load()
-        return {"challenge": challenge, "targets": list(grant.addresses),
-                "request_limit": budget["limits"]["requests"],
-                "auth_failure_limit": budget["limits"]["auth_failures"]}
-    except StealthError as exc:
-        raise ArenaError(f"stealth scope grant failed: {exc}") from exc
+        fence = state.lease_fence(principal, engagement)
+    except LeaseError:
+        return False
+    state.release_lease(principal, engagement, fence)
+    return True

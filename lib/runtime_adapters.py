@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Standard HTTP/TCP/SSH access adapters and per-access session state.
 
-Work order D moves the reusable behavior of the former optional ``stealth``
-request path into ordinary core code.  The important differences are:
+These adapters are the target-I/O half of the one operational path; the former
+optional request broker was folded in here and deleted.  The important
+properties are:
 
 * there is no module-global active ledger or challenge-global cookie file;
 * cookies and authenticated identity are scoped to one ``AccessSession``;
-* a request can be issued by any adapter from a typed operation, independent
-  of ``SAPPER_PROFILE`` or a terminal/model mode;
+* a request can be issued by any adapter from a typed operation, with no
+  profile switch or terminal/model mode involved;
 * every destination is authorized before a socket is opened, and byte/request
   accounting is measured for the operation that caused it.
 
@@ -84,13 +85,20 @@ class AdapterResult:
     def ok(self) -> bool:
         return self.error is None and self.status is not None and self.status < 400
 
+    EVIDENCE_BODY_BYTES = 8192
+
     def evidence(self) -> dict[str, Any]:
-        """Redacted, JSON-safe observation; never includes secrets."""
+        """Redacted, JSON-safe observation; never includes secrets.
+
+        A bounded body prefix is retained so a worker can read the response it
+        just paid for; the complete body is hashed, not stored.
+        """
         body = self.body.encode("utf-8", "replace")
         return {
             "operation": self.operation,
             "target": self.target,
             "status": self.status,
+            "body_prefix": self.body[:self.EVIDENCE_BODY_BYTES],
             "elapsed_ms": self.elapsed_ms,
             "attempts": self.attempts,
             "request_bytes": self.request_bytes,

@@ -512,7 +512,9 @@ def _validate_arguments(operation: Operation, arguments: Any) -> Mapping[str, An
     elif operation is Operation.TCP_CONNECT:
         normalized["authority"] = _require_text(arguments["authority"], "authority", maximum=512)
         if "read_bytes" in arguments:
-            normalized["read_bytes"] = _require_int(arguments["read_bytes"], "read_bytes", 1, 16 * 1024 * 1024)
+            # 0 is an explicit connect-only reachability probe.
+            normalized["read_bytes"] = _require_int(
+                arguments["read_bytes"], "read_bytes", 0, 16 * 1024 * 1024)
     elif operation is Operation.SSH_EXEC:
         normalized["command"] = _validate_argv(arguments["command"])
         if "max_output_bytes" in arguments:
