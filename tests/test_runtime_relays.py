@@ -88,3 +88,62 @@ class RelayRouteTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RelayScopeEnforcementTests(unittest.TestCase):
+    """A relay hop needs a durable authorized route, not a caller's claim."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.state = RuntimeState(Path(self.tmp.name) / "state").open()
+        self.engagement = self.state.create_engagement(
+            {"allow_private": True}, {"test": "relay-scope"},
+            engagement_id="eng_0123456789abcdef")
+        self.grant = self.state.create_grant(
+            self.engagement, addresses=["192.0.2.10:22", "192.0.2.20:22"],
+            actions=["ssh.exec", "channel.forward"],
+            forwarding_allowed=True, transport_profiles=["native_ssh"],
+            grant_id="grant_0123456789abcdef")
+        installation = self.state.create_installation(
+            self.engagement, "agent-scope", platform_adapter="memory-only",
+            service_identity="relay", manifest_ref="test",
+            profiles={"native_ssh": {"host": "192.0.2.10", "port": 22}},
+            auto_failover=False, credential="x" * 43,
+            installation_id="inst_0123456789abcdef", grant_id=self.grant)
+        with self.state._connect() as conn:
+            self.channel = conn.execute(
+                "SELECT id FROM channels WHERE credential_id="
+                "(SELECT credential_ref FROM installations WHERE id=?)",
+                (installation,)).fetchone()[0]
+
+    def test_route_outside_the_grant_is_refused(self):
+        from runtime_state import AuthorizationError
+        with self.assertRaisesRegex(AuthorizationError, "outside grant"):
+            self.state.create_route(
+                self.grant, via_channel_id=self.channel,
+                destination="192.0.2.99:22", protocol="ssh", lease_epoch=1)
+
+    def test_enforce_route_accepts_only_a_provisioned_destination(self):
+        from runtime_state import AuthorizationError
+        self.state.create_route(self.grant, via_channel_id=self.channel,
+                                destination="192.0.2.20:22", protocol="ssh",
+                                lease_epoch=1)
+        found = self.state.enforce_route(self.grant, "192.0.2.20:22")
+        self.assertEqual(found["destination"], "192.0.2.20:22")
+        with self.assertRaisesRegex(AuthorizationError,
+                                    "no active authorized route"):
+            self.state.enforce_route(self.grant, "192.0.2.10:22")
+
+    def test_revoked_channel_invalidates_its_route(self):
+        from runtime_state import AuthorizationError
+        self.state.create_route(self.grant, via_channel_id=self.channel,
+                                destination="192.0.2.20:22", protocol="ssh",
+                                lease_epoch=1)
+        self.state.enforce_route(self.grant, "192.0.2.20:22")
+        with self.state._transaction() as conn:
+            conn.execute("UPDATE channels SET state='revoked' WHERE id=?",
+                         (self.channel,))
+        with self.assertRaisesRegex(AuthorizationError,
+                                    "no active authorized route"):
+            self.state.enforce_route(self.grant, "192.0.2.20:22")

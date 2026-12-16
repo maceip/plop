@@ -18,6 +18,7 @@ from runtime_channel import (
     request_digest, signed_message, validate_hello, validate_signed,
 )
 from runtime_jobs import JobError, RemoteJobs
+from runtime_state import AuthorizationError
 
 
 class RequestRefusal(C2Error):
@@ -562,6 +563,10 @@ class OutpostRequestHandler:
             route = self._resolve_route(route_name)
             if route is None:
                 raise RequestRefusal("named downstream route is not provisioned")
+            # Per-hop scope is a durable route row, not a caller-supplied
+            # dictionary: an outpost may only relay into a destination the
+            # engagement actually authorized on a still-live channel.
+            self._enforce_route_scope(route)
             digest = message.get("request_digest")
             nested_digest = request_digest(nested)
             downstream = {
@@ -588,6 +593,42 @@ class OutpostRequestHandler:
             return result
         return self.ledger.offer(
             message, wait_seconds=self.registration.timeout)
+
+    def _enforce_route_scope(self, route):
+        """Reject a relay whose destination has no active authorized route.
+
+        The route record is authoritative; a route dictionary the registration
+        carries is only a declaration.  When the engagement has route rows,
+        they decide.  When it has none yet (a relay configured before routes
+        were provisioned) the declared destination inside the grant's address
+        set is the operator's authorization, and it is still checked.
+        """
+        destination = route.get("destination")
+        grant_id = route.get("grant_id")
+        if not destination or not grant_id:
+            return  # nothing declared to check; the grant scope already applied
+        try:
+            self.state.enforce_route(grant_id, destination,
+                                     protocol=route.get("protocol"))
+        except AuthorizationError:
+            rows = self._active_routes(grant_id)
+            if rows:
+                raise
+            # No route rows provisioned for this grant: the declared
+            # destination must at least be an exact authorized address.
+            from runtime_schemas import canonical_authority, format_authority
+            host, port = canonical_authority(destination)
+            canonical = format_authority(host, port)
+            if canonical not in self.state.engagement_addresses(
+                    self.state.installation_engagement(self.installation_id)):
+                raise RequestRefusal(
+                    f"relay destination {canonical} is outside authorized scope")
+
+    def _active_routes(self, grant_id):
+        with self.state._connect() as conn:
+            return conn.execute(
+                "SELECT 1 FROM routes WHERE grant_id=? AND state='active'",
+                (grant_id,)).fetchall()
 
     def _resolve_route(self, route_name):
         route = self.registration.routes.get(route_name)

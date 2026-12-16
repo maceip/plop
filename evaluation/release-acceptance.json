@@ -38,11 +38,11 @@
             "uid": 0
           },
           {
-            "bytes": 41495,
+            "bytes": 43627,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_requests.py",
-            "sha256": "486027c0f99090fdceff9ac92e0a2439794f648b6c818b0ef750d7a4f0637e21",
+            "sha256": "bf6ebf21fa7027af787073fa1d9720897d15289097b2a6cd02ec752c2c0fbe8b",
             "uid": 0
           },
           {
@@ -54,11 +54,11 @@
             "uid": 0
           },
           {
-            "bytes": 98469,
+            "bytes": 100197,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_state.py",
-            "sha256": "f5171ec80a3e9757ef514afac8ac553936c9b104b9c74a1956dec2b1e2551634",
+            "sha256": "d64452b602d5e0c7d5d60cd0db41e93b4ed0c57f93627c1872823ccdbe4ab8b1",
             "uid": 0
           },
           {
@@ -86,11 +86,11 @@
             "uid": 0
           },
           {
-            "bytes": 14008,
+            "bytes": 16404,
             "gid": 0,
             "mode": "0644",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/runtime_recovery.py",
-            "sha256": "73330913261f9e4351ce4d5ac5c2d5dd2131c370689aac28cd999b52ba18f1b7",
+            "sha256": "7d47586bfdfe6b923224f0a55a31d6c60da91cf287611723fa33580e8770f808",
             "uid": 0
           },
           {
@@ -98,7 +98,7 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/ca.crt",
-            "sha256": "c4282520241d1dd75f445e079018bf5d579b72df1bb37e876488c2fdea772742",
+            "sha256": "c299931df40277b2f31728f9276843c123595f7a8b402115e76299d7bd421e9e",
             "uid": 999
           },
           {
@@ -106,7 +106,7 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/outpost.crt",
-            "sha256": "fb3fd8be91ee10a83497ec1379f1e2e9fda5e1cac8f476bf09ca9468e8253990",
+            "sha256": "b4179bd4d320132cd63d3fa1ea92dae661375f92dd0c9add0dacdb2aee1d5140",
             "uid": 999
           },
           {
@@ -114,7 +114,7 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/outpost.crt.key",
-            "sha256": "db432909675c2d0dbbb2f441e3288c99438b7edc65af120689d6ba72afd2653b",
+            "sha256": "e72482102f5c123b329184e31783e3045dbfb280f3e598d43433870e1be39c0d",
             "uid": 999
           },
           {
@@ -122,15 +122,15 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/controller-ssh.pub",
-            "sha256": "2552425d87994ef01bb121ae580c4b745ab0936d1adc451dd5eb28b48a9059bc",
+            "sha256": "ada49fa35a66963bd8b75af7f411570566cd9eef7b296750d152bd47549ba4ff",
             "uid": 999
           },
           {
-            "bytes": 1675,
+            "bytes": 1679,
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/credentials/outpost-ssh.key",
-            "sha256": "2046bca495b04701215a6e998b634ad205ecb52bc25fdb951aec5882eca91019",
+            "sha256": "e8aab5f50a23b5a0f1d23875a50cdc413f76244a75cb9561d43c5bc3221c0a1c",
             "uid": 999
           },
           {
@@ -2666,14 +2666,14 @@
             "gid": 988,
             "mode": "0640",
             "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/registration.json",
-            "sha256": "38abb1805a66e2ea5c1e0559fedc9ae273ec1743ae58bd2937952b3562611f9b",
+            "sha256": "789b1dcdf3e65ff43a4d44f859c45049b9fe04588795c89c08c65e81922fa3f3",
             "uid": 999
           }
         ],
         "generation": 1,
         "install_root": "/var/lib/sapper-outposts/inst_0123456789abcdef",
         "installation_id": "inst_0123456789abcdef",
-        "manifest_sha256": "246e53cfa111062780f969805f1bfc70e370d20acaf3d89776179bea52467c64",
+        "manifest_sha256": "52346fad17be2212bee0a182c959b020bc03b1882f3b801cca3e377714ce6d52",
         "persistent": true,
         "service": {
           "active": "active",
@@ -2684,13 +2684,13 @@
         "unit_name": "sapper-outpost-01234567.service",
         "unit_sha256": "ef0ee435fced29288aebc14531a60ca16f4f967416992d0e6f29937d56eb7bb3"
       },
-      "time": "2026-12-16T08:05:12Z",
+      "time": "2026-12-16T10:05:03Z",
       "unit": "sapper-outpost-01234567.service"
     },
     {
       "event": "uninstalled",
       "install_root_absent": true,
-      "time": "2026-12-16T08:06:00Z",
+      "time": "2026-12-16T10:05:50Z",
       "unit_active": "inactive"
     }
   ],
@@ -2709,23 +2709,23 @@
           "observed": "authorized transfer payload\n",
           "path": "/var/lib/sapper-outposts/inst_0123456789abcdef/state/transfer.txt",
           "sha256": "ddf86b425c43fc4cd4db417ad83f78355048e052f8aade4e46b53e4235031aac",
-          "time": "2026-12-16T08:05:13Z"
+          "time": "2026-12-16T10:05:03Z"
         },
         {
           "event": "service_restart_verified",
           "previous_pid": null,
-          "restarted_pid": "3823",
-          "time": "2026-12-16T08:05:33Z"
+          "restarted_pid": "2886",
+          "time": "2026-12-16T10:05:23Z"
         },
         {
           "event": "restart_verified",
           "marker": "first\nafter-restart\n",
-          "time": "2026-12-16T08:05:33Z"
+          "time": "2026-12-16T10:05:23Z"
         },
         {
           "event": "reboot_verified",
           "marker": "first\nafter-restart\nafter-outage\nafter-reboot\n",
-          "time": "2026-12-16T08:05:57Z"
+          "time": "2026-12-16T10:05:48Z"
         }
       ],
       "functional_result": "passed",
@@ -2752,7 +2752,7 @@
         {
           "event": "uninstalled",
           "install_root_absent": true,
-          "time": "2026-12-16T08:06:00Z",
+          "time": "2026-12-16T10:05:50Z",
           "unit_active": "inactive"
         }
       ],
@@ -2765,13 +2765,13 @@
         {
           "event": "service_restart_verified",
           "previous_pid": null,
-          "restarted_pid": "3823",
-          "time": "2026-12-16T08:05:33Z"
+          "restarted_pid": "2886",
+          "time": "2026-12-16T10:05:23Z"
         },
         {
           "event": "transport_outage_recovered",
           "operation_id": "op_after-outage",
-          "time": "2026-12-16T08:05:39Z"
+          "time": "2026-12-16T10:05:29Z"
         }
       ],
       "functional_result": "passed",
@@ -2783,7 +2783,7 @@
         {
           "event": "reboot_verified",
           "marker": "first\nafter-restart\nafter-outage\nafter-reboot\n",
-          "time": "2026-12-16T08:05:57Z"
+          "time": "2026-12-16T10:05:48Z"
         }
       ],
       "functional_result": "passed",
@@ -2798,7 +2798,7 @@
           "event": "carrier_switch",
           "expected": "native_ssh",
           "observed": "native_ssh",
-          "time": "2026-12-16T08:05:24Z"
+          "time": "2026-12-16T10:05:15Z"
         },
         {
           "config_acked": 2,
@@ -2806,7 +2806,7 @@
           "event": "carrier_switch",
           "expected": "https_application",
           "observed": "https_application",
-          "time": "2026-12-16T08:05:27Z"
+          "time": "2026-12-16T10:05:17Z"
         },
         {
           "config_acked": 3,
@@ -2814,7 +2814,7 @@
           "event": "carrier_switch",
           "expected": "mutual_tls_direct",
           "observed": "mutual_tls_direct",
-          "time": "2026-12-16T08:05:29Z"
+          "time": "2026-12-16T10:05:20Z"
         }
       ],
       "functional_result": "passed",
@@ -2824,11 +2824,11 @@
     {
       "evidence": [
         {
-          "after": 1797408321.6804879,
-          "before": 1797408313.535305,
+          "after": 1797415512.041641,
+          "before": 1797415503.903875,
           "event": "pause_observed",
-          "quiet_before": 1797408313.7835782,
-          "time": "2026-12-16T08:05:22Z"
+          "quiet_before": 1797415504.152189,
+          "time": "2026-12-16T10:05:12Z"
         }
       ],
       "functional_result": "passed",

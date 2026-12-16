@@ -112,3 +112,69 @@ class RecoveryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CredentialRenewalTests(unittest.TestCase):
+    """Renewal is transactional: an unproven replacement never lands."""
+
+    def setUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        from runtime_state import RuntimeState
+        self.state = RuntimeState(Path(self.tmp.name) / "state").open()
+        self.engagement = self.state.create_engagement(
+            {"allow_private": True}, {"t": "renew"},
+            engagement_id="eng_0123456789abcdef")
+        self.state.add_resource(self.engagement, "127.0.0.1:2222")
+        grant = self.state.create_grant(
+            self.engagement, addresses=["127.0.0.1:2222"],
+            actions=["ssh.exec"], transport_profiles=["native_ssh"],
+            grant_id="grant_0123456789abcdef")
+        self.state.create_installation(
+            self.engagement, "local", platform_adapter="linux-systemd",
+            service_identity="outpost", manifest_ref="x",
+            profiles={"native_ssh": {}}, credential="a" * 44,
+            installation_id="inst_0123456789abcdef", grant_id=grant)
+        self.state.save_installation_registration(
+            "inst_0123456789abcdef",
+            {"installation_id": "inst_0123456789abcdef", "generation": 1,
+             "credential": "a" * 44,
+             "workspace_root": "/var/lib/sapper-outposts/inst_0123456789abcdef/state",
+             "profiles": {"native_ssh": {"host": "127.0.0.1", "port": 2222}},
+             "transport_order": ["native_ssh"], "auto_failover": False,
+             "platform": "linux", "timeout": 10, "request_policy": "direct_only",
+             "routes": {}, "interval_seconds": 0, "pause_seconds": 0,
+             "retry_window_seconds": 3600, "retry_cap": 8, "discovery": {},
+             "relay_gateway": None, "relay_clients": {}, "relay_client": None},
+            {"host": "127.0.0.1"})
+        self.recovery = RecoveryManager(self.state, "inst_0123456789abcdef")
+        self.old = self.state.installation_registration(
+            "inst_0123456789abcdef")["registration"]["credential"]
+
+    def test_unproven_renewal_keeps_the_previous_credential(self):
+        def verify(_staged):
+            raise RuntimeError("channel could not be established")
+        with self.assertRaisesRegex(Exception, "previous credential retained"):
+            self.recovery.renew_credential(new_credential="b" * 44, verify=verify)
+        current = self.state.installation_registration(
+            "inst_0123456789abcdef")["registration"]
+        self.assertEqual(current["credential"], self.old)
+        self.assertEqual(current["generation"], 1)
+
+    def test_proven_renewal_advances_generation(self):
+        seen = {}
+
+        def verify(staged):
+            seen["credential"] = staged["credential"]
+            seen["generation"] = staged["generation"]
+            return {"ok": True}
+        result = self.recovery.renew_credential(
+            new_credential="c" * 44, verify=verify)
+        self.assertEqual(result["status"], "renewed")
+        self.assertEqual(result["generation"], 2)
+        self.assertEqual(seen["credential"], "c" * 44)
+        current = self.state.installation_registration(
+            "inst_0123456789abcdef")["registration"]
+        self.assertEqual(current["credential"], "c" * 44)
+        self.assertEqual(current["generation"], 2)

@@ -167,6 +167,53 @@ class RecoveryManager:
                     break
         raise RecoveryError(f"all authorized reauthentication paths failed: {last_error}")
 
+    def renew_credential(self, *, new_credential: str,
+                         verify: Callable[[Mapping[str, Any]], Any],
+                         new_generation: int | None = None) -> dict:
+        """Transactional credential renewal, safe against an interrupted run.
+
+        Stage the replacement bound to this installation, prove it on a live
+        channel, advance the generation, and only then commit.  If verification
+        fails the previous credential stays active: a renewal that cannot be
+        proven must never strand the installation.
+        """
+        record = self.record()
+        if record is None:
+            raise RecoveryError("unknown installation")
+        registration = dict(record["registration"])
+        if not isinstance(new_credential, str) or len(new_credential) < 43:
+            raise RecoveryError("replacement credential must be protected material")
+        if new_credential == registration["credential"]:
+            return {"status": "unchanged",
+                    "installation_id": self.installation_id,
+                    "generation": registration["generation"]}
+        generation = registration["generation"]
+        target = new_generation if new_generation is not None else generation + 1
+        if target <= generation:
+            raise RecoveryError("renewal must advance the installation generation")
+        staged = {**registration, "credential": new_credential,
+                  "generation": target}
+        try:
+            proof = verify(staged)
+        except Exception as exc:
+            self.journal.record("recovery.renewal_rejected", {
+                "installation_id": self.installation_id,
+                "attempted_generation": target,
+                "error": type(exc).__name__,
+            })
+            raise RecoveryError(
+                f"renewal not proven; previous credential retained: {exc}") from exc
+        self.state.save_installation_registration(
+            self.installation_id, staged, record["core"])
+        self.journal.record("recovery.credential_renewed", {
+            "installation_id": self.installation_id,
+            "previous_generation": generation,
+            "generation": target,
+        })
+        return {"status": "renewed", "installation_id": self.installation_id,
+                "previous_generation": generation, "generation": target,
+                "proof": proof}
+
     def reconcile(self, *, install_root: str | None = None,
                   apply: bool = False) -> dict:
         """Observe an existing installation; do not reinstall by default.

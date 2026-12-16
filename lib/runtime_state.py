@@ -1142,6 +1142,41 @@ class RuntimeState:
             "updated_at": row["updated_at"],
         }
 
+    def enforce_route(self, grant_id: str, destination: str, *,
+                      protocol: str | None = None) -> dict:
+        """Refuse a forward whose destination has no active authorized route.
+
+        Relay hops are authorized by a durable route row, not by a dictionary
+        the caller supplied.  A destination that is merely inside the grant is
+        not enough: it must be the exact route destination, on an active route,
+        whose channel is still live.
+        """
+        from runtime_schemas import canonical_authority, format_authority
+
+        host, port = canonical_authority(destination)
+        canonical = format_authority(host, port)
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT r.*, c.state AS channel_state FROM routes r "
+                "JOIN channels c ON c.id=r.via_channel_id "
+                "WHERE r.grant_id=? AND r.state='active'",
+                (grant_id,)).fetchall()
+        for row in rows:
+            policy = json.loads(row["egress_policy_json"] or "{}")
+            if policy.get("destination") != canonical:
+                continue
+            if protocol is not None and policy.get("protocol") != protocol:
+                continue
+            if row["channel_state"] == "revoked":
+                continue
+            return {"id": row["id"], "grant_id": grant_id,
+                    "via_channel_id": row["via_channel_id"],
+                    "destination": canonical,
+                    "protocol": policy.get("protocol"),
+                    "lease_epoch": row["lease_epoch"], "state": row["state"]}
+        raise AuthorizationError(
+            f"no active authorized route to {canonical} in grant {grant_id}")
+
     def account_route_exposure(self, route_id: str, *,
                                tcp_connections: int = 0,
                                request_bytes: int = 0,
